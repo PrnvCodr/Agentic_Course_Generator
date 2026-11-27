@@ -1,4 +1,4 @@
-# Text-to-Learn: AI-Powered Course Generator
+# Text-to-Learn: Agentic-AI Powered Course Generator
 
 > Transform any topic into a structured, multi-module online course instantly using AI.
 
