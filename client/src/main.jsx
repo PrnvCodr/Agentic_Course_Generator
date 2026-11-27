@@ -1,0 +1,55 @@
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { BrowserRouter, useNavigate } from 'react-router-dom'
+import { Auth0Provider } from '@auth0/auth0-react'
+import App from './App.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { ThemeProvider } from './context/ThemeContext.jsx'
+import { ToastProvider } from './context/ToastContext.jsx'
+import './index.css'
+
+const domain   = import.meta.env.VITE_AUTH0_DOMAIN   || 'placeholder.auth0.com'
+const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID || 'placeholder'
+
+/**
+ * Auth0ProviderWithNavigate — must be inside BrowserRouter so useNavigate works.
+ * onRedirectCallback sends the user back to the page they originally tried to visit.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- entry-point provider wrapper
+function Auth0ProviderWithNavigate({ children }) {
+  const navigate = useNavigate()
+
+  const onRedirectCallback = (appState) => {
+    navigate(appState?.returnTo || '/', { replace: true })
+  }
+
+  return (
+    <Auth0Provider
+      domain={domain}
+      clientId={clientId}
+      authorizationParams={{
+        redirect_uri: window.location.origin,
+      }}
+      onRedirectCallback={onRedirectCallback}
+      cacheLocation="localstorage"
+    >
+      {children}
+    </Auth0Provider>
+  )
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <BrowserRouter>
+          <Auth0ProviderWithNavigate>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </Auth0ProviderWithNavigate>
+        </BrowserRouter>
+      </ThemeProvider>
+    </ErrorBoundary>
+  </React.StrictMode>,
+)
