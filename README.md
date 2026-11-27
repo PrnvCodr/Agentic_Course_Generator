@@ -7,6 +7,8 @@
 [![AI](https://img.shields.io/badge/AI-Google%20Gemini-orange)](https://ai.google.dev)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?logo=vercel)](https://course-generator-v2-iota.vercel.app/)
 
+<img width="1240" height="683" alt="Screenshot 2026-11-27 231601" src="https://github.com/user-attachments/assets/a4492f45-0c22-4439-90e0-c4eb5cac9c33" />
+
 <img width="1676" height="699" alt="Screenshot 2026-03-21 175100" src="https://github.com/user-attachments/assets/1dfc08eb-b546-4453-9685-4af20cb0998a" />
 <img width="298" height="899" alt="Screenshot 2026-03-22 201801" src="https://github.com/user-attachments/assets/67814728-33e6-48be-a2e6-3acf0fe40bca" />
 
