@@ -9,6 +9,6 @@ const { requireAuth } = require('../middlewares/authMiddleware');
 
 router.get('/progress', requireAuth, getAllProgress);
 router.get('/progress/:courseId', requireAuth, getCourseProgress);
-router.put('/progress/:courseId', requireAuth, updateCourseProgress);
+router.put('/progress/:courseId', requireAuth, require('../middlewares/validate')(require('../validators/schemas').progressSchema), updateCourseProgress);
 
 module.exports = router;

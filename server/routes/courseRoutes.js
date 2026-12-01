@@ -9,21 +9,20 @@ const {
   deleteCourse,
   updateLesson,
 } = require('../controllers/courseController');
-const { optionalAuth, requireAuth } = require('../middlewares/authMiddleware');
+const { demoOrAuth, requireAuth } = require('../middlewares/authMiddleware');
+const { reserveAI } = require('../ai/quotas');
 const validate = require('../middlewares/validate');
-const { generateCourseSchema, generateLessonSchema } = require('../validators/schemas');
+const { generateCourseSchema, generateLessonSchema, outlineSchema, lessonSchema } = require('../validators/schemas');
 
-// AI Generation — public
-router.post('/generate-course', validate(generateCourseSchema), generateCourse);
-router.post('/generate-lesson', validate(generateLessonSchema), generateLesson);
+// Demo requests use sample content. Live requests require access tokens and budget.
+router.post('/generate-course', demoOrAuth, validate(generateCourseSchema), reserveAI, generateCourse);
+router.post('/generate-lesson', demoOrAuth, validate(generateLessonSchema), reserveAI, generateLesson);
 
 // Course CRUD
-// requireAuth  -> enforces a signed-in user (a "guest" in demo mode)
-// optionalAuth -> attaches the user when a token is present, else continues as guest
 router.get('/courses',        requireAuth, getCourses);
-router.post('/courses',       requireAuth, saveCourse);
-router.get('/courses/:id',    optionalAuth, getCourseById);
-router.delete('/courses/:id', optionalAuth, deleteCourse);
-router.put('/lessons/:id',    optionalAuth, updateLesson);
+router.post('/courses',       requireAuth, validate(outlineSchema.extend({ prompt: require('zod').z.string().max(200).optional() })), saveCourse);
+router.get('/courses/:id',    requireAuth, getCourseById);
+router.delete('/courses/:id', requireAuth, deleteCourse);
+router.put('/lessons/:id',    requireAuth, validate(lessonSchema.omit({ title: true })), updateLesson);
 
 module.exports = router;

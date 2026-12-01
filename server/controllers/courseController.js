@@ -1,5 +1,4 @@
-const { generateCourse, generateLesson, indexCourse, deindexCourse } = require('../orchestrator/orchestrator');
-const { indexLesson } = require('../orchestrator/pipelines/lessonPipeline');
+const { generateCourseOutline, generateLessonContent } = require('../services/promptService');
 const Course = require('../models/Course');
 const Module = require('../models/Module');
 const Lesson = require('../models/Lesson');
@@ -7,53 +6,43 @@ const mongoose = require('mongoose');
 
 /**
  * POST /api/generate-course
- * Generates a course outline using the Agentic RAG pipeline (does NOT save to DB).
- * Response: { success: true, course: { title, description, tags, modules } }
+ * Generates a course outline using AI (does NOT save to DB)
  */
-const generateCourseHandler = async (req, res, next) => {
+const generateCourse = async (req, res, next) => {
   try {
     const { topic } = req.body;
     if (!topic || topic.trim().length < 3) {
       return res.status(400).json({ error: 'Please provide a valid topic (at least 3 characters)' });
     }
 
-    const { course } = await generateCourse(topic.trim());
-    res.json({ success: true, course });
+    const courseData = await generateCourseOutline(topic.trim(), { demo: req.demo });
+    res.json({ success: true, course: courseData });
   } catch (error) {
-    console.error('Course generation error:', error.message);
     next(error);
   }
 };
 
 /**
  * POST /api/generate-lesson
- * Generates detailed lesson content using the Agentic RAG pipeline.
- * Response: { success: true, lesson: { title, objectives, content } }
+ * Generates detailed lesson content using AI
  */
-const generateLessonHandler = async (req, res, next) => {
+const generateLesson = async (req, res, next) => {
   try {
     const { courseTitle, moduleTitle, lessonTitle } = req.body;
     if (!courseTitle || !moduleTitle || !lessonTitle) {
       return res.status(400).json({ error: 'courseTitle, moduleTitle, and lessonTitle are required' });
     }
 
-    const { lesson } = await generateLesson({
-      courseTitle,
-      moduleTitle,
-      lessonTitle,
-    });
-    res.json({ success: true, lesson });
+    const lessonData = await generateLessonContent(courseTitle, moduleTitle, lessonTitle, { demo: req.demo });
+    res.json({ success: true, lesson: lessonData });
   } catch (error) {
-    console.error('Lesson generation error:', error.message);
     next(error);
   }
 };
 
 /**
  * POST /api/courses
- * Saves a complete generated course to MongoDB.
- * Also triggers async RAG indexing of the course outline.
- * Response: { success: true, course: <populated course> }
+ * Saves a complete generated course to MongoDB
  */
 const saveCourse = async (req, res, next) => {
   try {
@@ -102,24 +91,15 @@ const saveCourse = async (req, res, next) => {
     const populated = await Course.findById(course._id)
       .populate({ path: 'modules', populate: { path: 'lessons' } });
 
-    // Async RAG indexing — fire and forget
-    setImmediate(() => {
-      indexCourse({ title, description, tags, modules }, course._id.toString()).catch((err) =>
-        console.error('[CourseController] RAG index error:', err.message)
-      );
-    });
-
     res.status(201).json({ success: true, course: populated });
   } catch (error) {
-    console.error('Save course error:', error.message);
     next(error);
   }
 };
 
 /**
  * GET /api/courses
- * Lists all courses (or user's courses if authenticated).
- * Response: { success: true, courses: [...] }
+ * Lists all courses (or user's courses if authenticated)
  */
 const getCourses = async (req, res, next) => {
   try {
@@ -146,8 +126,7 @@ const getCourses = async (req, res, next) => {
 
 /**
  * GET /api/courses/:id
- * Gets a single course fully populated.
- * Response: { success: true, course: <populated> }
+ * Gets a single course fully populated
  */
 const getCourseById = async (req, res, next) => {
   try {
@@ -156,7 +135,7 @@ const getCourseById = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid course ID' });
     }
 
-    const course = await Course.findById(id)
+    const course = await Course.findOne({ _id: id, creator: req.auth.payload.sub })
       .populate({ path: 'modules', populate: { path: 'lessons' } });
 
     if (!course) return res.status(404).json({ error: 'Course not found' });
@@ -168,9 +147,6 @@ const getCourseById = async (req, res, next) => {
 
 /**
  * DELETE /api/courses/:id
- * Deletes a course and its modules/lessons.
- * Also removes the course from the RAG index.
- * Response: { success: true, message: 'Course deleted' }
  */
 const deleteCourse = async (req, res, next) => {
   try {
@@ -179,14 +155,8 @@ const deleteCourse = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid course ID' });
     }
 
-    const course = await Course.findById(id);
+    const course = await Course.findOne({ _id: id, creator: req.auth.payload.sub });
     if (!course) return res.status(404).json({ error: 'Course not found' });
-
-    // Check ownership
-    const creator = req.auth?.payload?.sub;
-    if (creator && course.creator !== creator && course.creator !== 'anonymous') {
-      return res.status(403).json({ error: 'Not authorized to delete this course' });
-    }
 
     // Cascade delete modules and lessons
     for (const modId of course.modules) {
@@ -198,13 +168,6 @@ const deleteCourse = async (req, res, next) => {
     }
     await course.deleteOne();
 
-    // Async RAG de-indexing
-    setImmediate(() => {
-      deindexCourse(id).catch((err) =>
-        console.error('[CourseController] RAG de-index error:', err.message)
-      );
-    });
-
     res.json({ success: true, message: 'Course deleted' });
   } catch (error) {
     next(error);
@@ -213,15 +176,17 @@ const deleteCourse = async (req, res, next) => {
 
 /**
  * PUT /api/lessons/:id
- * Save enriched lesson content.
- * Also triggers async RAG indexing.
- * Response: { success: true, lesson: <updated> }
+ * Save enriched lesson content
  */
 const updateLesson = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { content, objectives } = req.body;
 
+    const existing = await Lesson.findById(id).select('module');
+    const module = existing && await Module.findById(existing.module).select('course');
+    const owned = module && await Course.exists({ _id: module.course, creator: req.auth.payload.sub });
+    if (!owned) return res.status(404).json({ error: 'Lesson not found' });
     const lesson = await Lesson.findByIdAndUpdate(
       id,
       { content, objectives, isEnriched: true },
@@ -229,34 +194,10 @@ const updateLesson = async (req, res, next) => {
     );
 
     if (!lesson) return res.status(404).json({ error: 'Lesson not found' });
-
-    // Async RAG indexing of the updated lesson
-    if (lesson.module) {
-      setImmediate(async () => {
-        try {
-          const modDoc = await Module.findById(lesson.module);
-          if (modDoc) {
-            await indexLesson(
-              { title: lesson.title, objectives: lesson.objectives || [], content: lesson.content || [] },
-              {
-                courseId: modDoc.course?.toString() || '',
-                moduleId: modDoc._id.toString(),
-                lessonId: lesson._id.toString(),
-                courseTitle: '',
-                moduleTitle: modDoc.title || '',
-              }
-            );
-          }
-        } catch (err) {
-          console.error('[CourseController] Lesson index error:', err.message);
-        }
-      });
-    }
-
     res.json({ success: true, lesson });
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = { generateCourse: generateCourseHandler, generateLesson: generateLessonHandler, saveCourse, getCourses, getCourseById, deleteCourse, updateLesson };
+module.exports = { generateCourse, generateLesson, saveCourse, getCourses, getCourseById, deleteCourse, updateLesson };

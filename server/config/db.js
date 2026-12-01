@@ -1,13 +1,11 @@
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGO_URI);
-    console.log(`[DB] Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`[DB] Connection error: ${error.message}`);
-    console.warn('[DB] Running without database connection');
-  }
-};
+mongoose.set('bufferCommands', false);
 
-module.exports = connectDB;
+module.exports = async function connectDB() {
+  if (!process.env.MONGO_URI) return;
+  await mongoose.connect(process.env.MONGO_URI, {
+    maxPoolSize: 5,
+    serverSelectionTimeoutMS: 8000,
+  });
+};

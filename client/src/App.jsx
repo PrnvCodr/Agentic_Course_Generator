@@ -17,25 +17,12 @@ import { hydrate as hydrateProgress } from './utils/progressStore'
 
 
 function App() {
-  const { isAuthenticated, isLoading, getIdTokenClaims } = useAuth()
+  const { isAuthenticated, isLoading, getAccessTokenSilently } = useAuth()
   const location = useLocation()
 
-  // Wire Auth0 ID token into Axios — all API requests include Bearer token
   useEffect(() => {
-    if (isAuthenticated) {
-      setTokenGetter(async () => {
-        try {
-          const claims = await getIdTokenClaims()
-          return claims?.__raw ?? null  // __raw is the raw JWT string
-        } catch (err) {
-          console.warn('[Auth] Token error:', err.message)
-          return null
-        }
-      })
-    } else {
-      setTokenGetter(null)
-    }
-  }, [isAuthenticated, getIdTokenClaims])
+    setTokenGetter(isAuthenticated ? getAccessTokenSilently : null)
+  }, [isAuthenticated, getAccessTokenSilently])
 
   // Pull saved progress from the backend into the local store on load
   useEffect(() => {

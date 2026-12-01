@@ -16,7 +16,9 @@ export const setTokenGetter = (fn) => {
 }
 
 api.interceptors.request.use(async (config) => {
-  if (getAccessTokenSilently) {
+  if (!import.meta.env.VITE_AUTH0_AUDIENCE) {
+    config.headers['X-Demo-Mode'] = '1'
+  } else if (getAccessTokenSilently) {
     try {
       const token = await getAccessTokenSilently()
       if (token) config.headers.Authorization = `Bearer ${token}`

@@ -1,15 +1,23 @@
 require('dotenv').config();
 
-async function run() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  console.log("Using API Key starting with:", apiKey ? apiKey.substring(0, 5) : "MISSING");
-  
-  try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-    const data = await response.json();
-    console.log("Response:", JSON.stringify(data, null, 2));
-  } catch (error) {
-    console.error("Error fetching models:", error);
-  }
+async function main() {
+  const response = await fetch('https://api.aicredits.in/api/models', {
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error('Catalog is unavailable.');
+  const { data } = await response.json();
+  const { models } = require('./ai/provider.ts');
+  const ids = new Set(Object.values(models()));
+  const selected = data.filter((model) => ids.has(model.id) && model.is_active && model.supported_apis.includes('chat_completions'));
+  console.table(selected.map((model) => ({
+    id: model.id,
+    inputUsdPerMillion: model.input_cost_per_token * 1e6,
+    outputUsdPerMillion: model.output_cost_per_token * 1e6,
+  })));
+  if (selected.length !== ids.size) process.exitCode = 1;
 }
-run();
+
+main().catch(() => {
+  console.error('Could not verify the configured AICredits model IDs.');
+  process.exitCode = 1;
+});

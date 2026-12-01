@@ -1,8 +1,9 @@
 const mongoose = require('mongoose');
+const Course = require('../models/Course');
 const Progress = require('../models/Progress');
 
 const dbReady = () => mongoose.connection.readyState === 1;
-const getUser = (req) => req.auth?.payload?.sub || 'guest';
+const getUser = (req) => req.auth.payload.sub;
 
 /**
  * GET /api/progress — all progress rows for the current user.
@@ -26,6 +27,7 @@ const getCourseProgress = async (req, res, next) => {
     if (!dbReady() || !mongoose.Types.ObjectId.isValid(courseId)) {
       return res.json({ success: true, progress: null });
     }
+    if (!await Course.exists({ _id: courseId, creator: getUser(req) })) return res.status(404).json({ error: 'Course not found' });
     const progress = await Progress.findOne({ user: getUser(req), course: courseId });
     res.json({ success: true, progress });
   } catch (error) {
@@ -46,6 +48,7 @@ const updateCourseProgress = async (req, res, next) => {
       return res.json({ success: true, persisted: false });
     }
 
+    if (!await Course.exists({ _id: courseId, creator: getUser(req) })) return res.status(404).json({ error: 'Course not found' });
     const update = {};
     if (Array.isArray(completedLessons)) update.completedLessons = completedLessons;
     if (quizScores && typeof quizScores === 'object') update.quizScores = quizScores;

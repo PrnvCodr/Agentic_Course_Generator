@@ -1,34 +1,19 @@
-/**
- * Centralized Express error handler.
- * Returns a consistent { error: message } JSON structure.
- */
-const errorHandler = (err, req, res, next) => {
-  console.error('Error:', err.message);
+const { ApiError } = require('../ai/provider.ts');
 
-  // Auth errors
-  if (err.status === 401 || err.name === 'UnauthorizedError') {
-    return res.status(401).json({ error: 'Unauthorized — please log in.' });
-  }
+function publicError(err) {
+  if (err instanceof ApiError) return { status: err.status, error: err.message, code: err.code };
+  if (err.status === 401 || err.status === 403) return { status: err.status, error: 'Sign in with an authorized account.' };
+  if (err.status === 413) return { status: 413, error: 'The request was too large.' };
+  if (err.status === 400 || err.name === 'CastError') return { status: 400, error: 'Invalid request.' };
+  return { status: 500, error: 'An unexpected error occurred.' };
+}
 
-  // JSON parse errors from AI
-  if (err instanceof SyntaxError && err.message.includes('JSON')) {
-    return res.status(502).json({ error: 'AI returned invalid content. Please try again.' });
-  }
-
-  // Google API errors
-  if (err.message && err.message.includes('API_KEY_INVALID')) {
-    return res.status(503).json({ error: 'AI service not configured. Please add your GEMINI_API_KEY.' });
-  }
-
-  // Quota exceeded errors
-  if (err.message && (err.message.includes('429') || err.message.includes('quota') || err.message.includes('Too Many Requests'))) {
-    return res.status(429).json({ error: 'AI quota limit reached. Please wait a minute and try again, or upgrade your Gemini API plan at https://ai.google.dev' });
-  }
-
-  const status = err.status || err.statusCode || 500;
-  const message = err.message || 'Internal server error';
-  
-  res.status(status).json({ error: message });
-};
+function errorHandler(err, req, res, next) {
+  if (res.headersSent) return next(err);
+  const { status, error, code } = publicError(err);
+  if (status === 500) console.error('[API] Unexpected request failure');
+  res.status(status).json({ error, code });
+}
 
 module.exports = errorHandler;
+module.exports.publicError = publicError;
