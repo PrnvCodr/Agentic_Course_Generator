@@ -9,22 +9,40 @@
     "models": "node --import tsx list-models.js"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "@langchain/core": "^1.5.1",
+    "@langchain/langgraph": "^1.7.5",
+    "@langchain/textsplitters": "^1.0.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@qdrant/js-client-rest": "^1.20.0",
     "axios": "^1.21.1",
+    "bullmq": "^5.81.6",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.22.3",
     "express-oauth2-jwt-bearer": "^1.11.0",
     "express-rate-limit": "^8.6.2",
     "helmet": "^8.3.0",
+    "ioredis": "^5.11.1",
     "js-tiktoken": "^1.0.21",
     "mongoose": "^8.24.11",
+    "multer": "^2.5.0",
     "node-cache": "^5.1.2",
     "openai": "^6.49.0",
+    "pdfjs-dist": "5.4",
     "tsx": "^4.23.15",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "nodemon": "^3.1.7"
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.7",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "nodemon": "^3.1.7",
+    "supertest": "^7.3.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=22.16"

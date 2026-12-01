@@ -28,7 +28,7 @@ app.use(['/api/generate-course', '/api/generate-lesson', '/api/tutor', '/api/tts
   windowMs: 60_000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: 'Too many AI requests. Try again shortly.' },
 }));
-for (const name of ['course', 'youtube', 'tts', 'progress', 'tutor']) {
+for (const name of ['course', 'document', 'youtube', 'tts', 'progress', 'tutor']) {
   app.use('/api', require(`./routes/${name}Routes`));
 }
 app.use(errorHandler);
