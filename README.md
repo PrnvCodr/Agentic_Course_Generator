@@ -2,11 +2,13 @@
 
 Text-to-Learn turns a topic or a collection of educational documents into a private course with lessons, quizzes, PDF export, Hinglish narration, and a tutor that cites its sources.
 
+**Website** · [Open Text-to-Learn](https://text-to-learn-agentic.vercel.app/)
+
 **Live demo** · [Vercel](https://text-to-learn-agentic.vercel.app/demo)
 **Backend** · [Render health](https://text-to-learn-agentic-api.onrender.com/health)
 **Source** · [GitHub](https://github.com/PrnvCodr/Agentic_Course_Generator)
 
-The public demo and API liveness are verified. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for the private deployment checks and account dependencies.
+The public rollout passed Auth0 sign-in, hybrid PDF indexing, grounded course generation, verified tutor streaming and persistent progress. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for the full verification record.
 
 ## Try it
 
@@ -28,7 +30,7 @@ flowchart LR
     UI --> Auth0
     Auth0 -->|Access token| API
     API --> DB[("MongoDB Atlas")]
-    API --> Redis[("Upstash Redis")]
+    API --> Redis[("Redis-compatible cache")]
     API --> Graph["LangGraph + LangChain tools"]
     Redis -->|Optional BullMQ| Worker["Single worker"]
     Worker --> DB
@@ -183,7 +185,7 @@ Follow the [new-rollout runbook](docs/DEPLOYMENT.md). It covers Vercel, Render, 
 - MongoDB stores original bounded uploads, chunk text, progress and tutor memory. Qdrant stores vectors scoped by owner, course and active version. BM25 scans that scope in process. It is practical for the default eight-document limit and becomes expensive as the corpus grows.
 - Tutor summaries come from prior questions and weak-concept signals come from quiz scores below 70%. They personalize recommendations without claiming measured mastery.
 - Documents and tool outputs are treated as untrusted text. Tool selection is controlled by the graph, and document excerpts must match a retrieved source before the application publishes them. Factual support checks remain model-assisted and can miss mistakes.
-- The Render Blueprint starts in lexical mode with synchronous job execution. Enable dense indexing and an embedded worker after verifying runtime headroom and Redis command usage. The database records are still durable in synchronous mode, while interrupted jobs require retry. On free hosting, a sleeping service delays first requests and may interrupt background work.
+- The Render Blueprint defaults to lexical mode and synchronous execution. The public deployment uses hybrid indexing with an automatic lexical fallback. Keep the worker disabled on the free in-memory cache. The database records are still durable in synchronous mode, while interrupted jobs require retry. On free hosting, a sleeping service delays first requests and may interrupt background work.
 - AICredits usage is pre-reserved by UTC day. Each live request reserves its configured ceiling before model work, including requests that fail or hit a cache after reservation. This favors a predictable upper bound over maximum throughput.
 
 See [implementation status](docs/IMPLEMENTATION_STATUS.md) for the latest measured checks and blockers.
