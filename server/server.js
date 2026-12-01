@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { startWorker, closeJobs } = require('./infra/jobs.ts');
-const { closeCache } = require('./infra/cache.ts');
+const { closeCache, warmCache } = require('./infra/cache.ts');
 const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
@@ -19,8 +19,9 @@ app.use(express.json({ limit: '150kb' }));
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/ready', (req, res) => {
-  const ready = !process.env.MONGO_URI || mongoose.connection.readyState === 1;
-  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'starting' });
+  const demoOnly = !process.env.MONGO_URI && process.env.NODE_ENV !== 'production';
+  const ready = demoOnly || mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'database_unavailable' });
 });
 app.use('/api', rateLimit({
   windowMs: 60_000, limit: 90, standardHeaders: 'draft-7', legacyHeaders: false,
@@ -36,6 +37,7 @@ for (const name of ['course', 'document', 'generation', 'youtube', 'tts', 'progr
 app.use(errorHandler);
 
 async function start() {
+  warmCache();
   const server = app.listen(Number(process.env.PORT || 5000), '0.0.0.0', () => console.info('[API] Listening'));
   let shuttingDown = false;
   let reconnect;

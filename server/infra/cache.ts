@@ -16,6 +16,7 @@ function client() {
       retryStrategy: (attempt) => Math.min(attempt * 1000, 30000),
     });
     redis.on('error', () => {});
+    if (process.env.NODE_ENV === 'production') redis.once('ready', () => console.info('[Cache] Redis connected'));
     void redis.connect().catch(() => {});
   }
   return redis.status === 'ready' ? redis : undefined;
@@ -64,4 +65,8 @@ export async function withinUserRate(owner: string, max: number) {
   const key = `ttl:v1:ai-rate:${digest(owner)}:${minute}`;
   const count = await client()?.eval(minuteWindow, 1, key).catch(() => undefined);
   return typeof count !== 'number' || count <= max;
+}
+
+export function warmCache() {
+  client();
 }

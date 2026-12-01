@@ -23,4 +23,12 @@ The authorized GitHub history was recovered from `PrnvCodr/Agentic_Course_Genera
 
 ## Public rollout
 
-New Vercel and Render projects are used for this rollout. The legacy project is outside this deployment. Hosted API/data connectivity and the authorized live AI smoke test are reported here after verification.
+| Component | Verification |
+| --- | --- |
+| GitHub | Six implementation commits pushed to `main` by fast-forward, preserving upstream history. [Source](https://github.com/PrnvCodr/Agentic_Course_Generator) |
+| GitHub Actions | First hosted verification completed successfully for `d683d76`. [Run](https://github.com/PrnvCodr/Agentic_Course_Generator/actions/runs/46646280762) |
+| Vercel Hobby | New Git-linked project. Signed-out `/` and `/demo` returned HTTP 200. A public mobile browser verified the bundled tutor and deep-link refresh with demo progress. [Website](https://text-to-learn-agentic.vercel.app/demo) |
+| Render Free | New Singapore service follows `main`. Public `/health` returned 200. The public Vercel browser reached Render, the API allowed the exact Vercel origin, and an unauthenticated private API request returned 401. [Health](https://text-to-learn-agentic-api.onrender.com/health) |
+| Atlas, Auth0, Qdrant Cloud and AICredits | Managed configuration and live authenticated verification are pending. No paid calls were made. |
+
+Production starts in lexical mode based on the local memory measurement. The real local hybrid test uses Qdrant, MiniLM, BullMQ and MongoDB with fixture completions. Final public verification still requires a real Auth0 session, DB readiness, and explicit approval for the live AICredits smoke test.

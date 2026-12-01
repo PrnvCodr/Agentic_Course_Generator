@@ -2,7 +2,11 @@
 
 Text-to-Learn turns a topic or a collection of educational documents into a private course with lessons, quizzes, PDF export, Hinglish narration, and a tutor that cites its sources.
 
-**Deployment status** · The upgrade is undergoing local verification for a new rollout. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for the verified URLs and remaining account requirements. The [authorized GitHub repository](https://github.com/PrnvCodr/Agentic_Course_Generator) retains the original commit history.
+**Live demo** · [Vercel](https://text-to-learn-agentic.vercel.app/demo)
+**Backend** · [Render health](https://text-to-learn-agentic-api.onrender.com/health)
+**Source** · [GitHub](https://github.com/PrnvCodr/Agentic_Course_Generator)
+
+The public demo and API liveness are verified. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for the private deployment checks and account dependencies.
 
 ## Try it
 
