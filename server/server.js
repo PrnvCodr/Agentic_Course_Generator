@@ -21,7 +21,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/ready', (req, res) => {
   const demoOnly = !process.env.MONGO_URI && process.env.NODE_ENV !== 'production';
   const ready = demoOnly || mongoose.connection.readyState === 1;
-  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'database_unavailable' });
+  res.set('Cache-Control', 'no-store').status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'database_unavailable' });
 });
 app.use('/api', rateLimit({
   windowMs: 60_000, limit: 90, standardHeaders: 'draft-7', legacyHeaders: false,
@@ -42,11 +42,19 @@ async function start() {
   let shuttingDown = false;
   let reconnect;
   async function connect() {
+    if (!process.env.MONGO_URI) {
+      if (process.env.NODE_ENV === 'production') console.warn('[DB] MongoDB is not configured.');
+      return;
+    }
     try {
       await connectDB();
+      console.info('[DB] MongoDB connected');
       if (process.env.WORKER_IN_API === '1') startWorker();
-    } catch {
-      console.error('[DB] Connection unavailable. Retrying.');
+    } catch (error) {
+      const category = ['MongoServerSelectionError', 'MongoParseError', 'MongoServerError'].includes(error?.name)
+        ? error.name
+        : 'connection_error';
+      console.error('[DB] Connection unavailable. Retrying.', category);
       if (!shuttingDown) reconnect = setTimeout(connect, 15000);
     }
   }

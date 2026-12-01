@@ -105,6 +105,7 @@ Compose starts the Express API, MongoDB, Qdrant, Redis and a dedicated BullMQ wo
 | --- | --- | --- |
 | Client | `VITE_API_URL` | HTTPS Render origin in production |
 | Client | `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE` | Auth0 SPA tenant, client ID and custom API identifier |
+| Client | `VITE_AUTH0_CONNECTION` | Optional Auth0 database connection name for the SPA |
 | Server | `PORT`, `CLIENT_URL`, `MONGO_URI` | Bind on `0.0.0.0`, explicit CORS origins and MongoDB connection |
 | Server | `AUTH0_ISSUER_BASE_URL`, `AUTH0_AUDIENCE` | Auth0 HTTPS issuer and matching custom API identifier |
 | Server | `AICREDITS_API_KEY`, `AICREDITS_BASE_URL`, `LLM_MODEL`, `FAST_LLM_MODEL` | AICredits gateway and verified model IDs |

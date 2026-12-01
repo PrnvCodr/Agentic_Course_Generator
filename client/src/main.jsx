@@ -33,8 +33,10 @@ function Auth0ProviderWithNavigate({ children }) {
       authorizationParams={{
         redirect_uri: window.location.origin,
         audience: import.meta.env.VITE_AUTH0_AUDIENCE || undefined,
+        connection: import.meta.env.VITE_AUTH0_CONNECTION || undefined,
       }}
       onRedirectCallback={onRedirectCallback}
+      cacheLocation="localstorage"
     >
       {children}
     </Auth0Provider>
