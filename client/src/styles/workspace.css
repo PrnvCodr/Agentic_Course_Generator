@@ -10,7 +10,7 @@ body::before {opacity:.55;}
 .workspace-topbar,.rail-backdrop {display:none;}
 .rail-brand {margin:0 7px 26px; min-height:43px;}
 .rail-links,.rail-bottom {display:grid;gap:5px;}
-.rail-bottom {margin-top:auto;}
+.rail-bottom {margin-top:auto;grid-template-columns:minmax(0,1fr);}
 .rail-link {width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;color:var(--text-secondary);font-size:.91rem;font-weight:630;background:transparent;white-space:nowrap;}
 .rail-link svg {flex:none}
 .rail-link:hover,.rail-link[aria-current='page'] {background:var(--bg-elevated);color:var(--text-primary);}

@@ -17,6 +17,10 @@ export default function Sidebar() {
   const [open, setOpen] = useState(false)
   const { user, isConfigured, isDemo, canSignIn, safeLogout } = useAuth()
   const { theme, toggle } = useTheme()
+  const email = user?.email?.trim()
+  const profileName = isDemo ? 'Demo mode' : user?.name?.trim() || email || 'Learner'
+  const profileDetail = isDemo ? 'Sample workspace' : email || 'Personal workspace'
+  const showProfileDetail = profileDetail.toLowerCase() !== profileName.toLowerCase()
   const close = () => setOpen(false)
   const search = () => { close(); window.dispatchEvent(new Event('ttl-search')) }
 
@@ -36,8 +40,11 @@ export default function Sidebar() {
         <button type="button" className="rail-link" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}<span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span></button>
         <button type="button" className="rail-link rail-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}>{collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}<span>Collapse sidebar</span></button>
         <div className="rail-profile">
-          <span className="profile-initial" aria-hidden="true">{String(user?.name || 'Learner').slice(0, 1).toUpperCase()}</span>
-          <div><strong>{isDemo ? 'Demo mode' : user?.name || 'Learner'}</strong><small>{isDemo ? 'Sample workspace' : user?.email || 'Personal workspace'}</small></div>
+          <span className="profile-initial" aria-hidden="true">{profileName.slice(0, 1).toUpperCase()}</span>
+          <div>
+            <strong title={profileName}>{profileName}</strong>
+            {showProfileDetail && <small title={profileDetail}>{profileDetail}</small>}
+          </div>
           {(isConfigured || canSignIn) && <button className="icon-button" type="button" onClick={isDemo ? leaveDemo : safeLogout} aria-label={isDemo ? 'Leave demo' : 'Sign out'}><LogOut size={17} aria-hidden="true" /></button>}
         </div>
       </div>
