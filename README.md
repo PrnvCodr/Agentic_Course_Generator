@@ -14,13 +14,34 @@ The public rollout passed Auth0 sign-in, hybrid PDF indexing, grounded course ge
 
 Open `/demo` to explore a built-in sample course. The demo runs in the browser, stores sample progress locally, and consumes zero AI credits. With Auth0 configured, sign in to create a document workspace, upload a PDF, generate its curriculum, and ask the course tutor a question.
 
-![Desktop sample lesson](docs/screenshots/demo-lesson.png)
-<details>
-<summary>Mobile sample tutor</summary>
+## Frontend design
 
-![Mobile sample tutor](docs/screenshots/demo-mobile.png)
+The Vite application uses a public landing route, a collapsible workspace shell, and lazy-loaded pages. Shared controls and layout styles live in `client/src/components/ui` and `client/src/styles`. The existing Auth0 configuration, Render API and local demo remain the data sources. The library API exposes existing lesson references so course cards and dashboard progress can use accurate totals.
+
+![Redesigned landing page](docs/screenshots/landing-after.jpg)
+
+<details>
+<summary>Before and after, dashboard, reader, and mobile tutor</summary>
+
+![Previous landing page](docs/screenshots/landing-before.jpg)
+![Redesigned dashboard showing browser demo data](docs/screenshots/dashboard-after.jpg)
+![Redesigned sample lesson reader](docs/screenshots/reader-after.jpg)
+![Redesigned mobile tutor in demo mode](docs/screenshots/tutor-mobile-after.jpg)
 
 </details>
+
+### React Bits
+
+| Area | Official JavaScript/CSS components |
+| --- | --- |
+| Landing navigation and hero | Pill Nav, Staggered Menu, Gradient Text, Rotating Text, Text Type, Border Glow |
+| Features and onboarding | Magic Bento, Stepper, Logo Loop, Animated Content, Blur Text, Glare Hover, Magnet |
+| Workspace and library | Spotlight Card, Fade Content, Count Up, Animated List |
+| Generation and tutor | Star Border, Shiny Text, Decrypted Text, plus shared Border Glow and Animated List |
+
+Twenty components are vendored with their [upstream license and attribution](client/src/components/react-bits/README.md). Decorative effects have reduced-motion and touch fallbacks. Responsive hero artwork, self-hosted Inter, lazy lesson highlighting, tutor Markdown, and PDF export keep optional resources off the main reading path.
+
+See [frontend verification](docs/FRONTEND_REDESIGN.md) for browser checks and measured audit scores.
 
 ## Architecture
 
