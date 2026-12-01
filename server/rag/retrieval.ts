@@ -1,6 +1,7 @@
+import { cached, scopedKey } from '../infra/cache.ts';
 import KnowledgeDocument from '../models/KnowledgeDocument.js';
 import { ownedCourse } from './documents.ts';
-import { denseEnabled, embed } from './embeddings.ts';
+import { denseEnabled, embed, EMBEDDING_VERSION } from './embeddings.ts';
 import { bm25, rerank, terms } from './ranking.ts';
 import type { Evidence } from './ranking.ts';
 import { findVectors } from './vectors.ts';
@@ -15,21 +16,25 @@ export async function retrieve(scope: Scope, query: string, strategy: Strategy =
     id: chunk.id, page: chunk.page, offset: chunk.offset, text: chunk.text,
     documentId: String(doc._id), name: doc.name,
   })));
-  const lexical = strategy === 'dense' ? [] : bm25(query, evidence).slice(0, 16).map(({ item }) => item.id);
-  const keys = documents.filter(({ mode }) => mode === 'hybrid').map(({ version }) => version);
-  let dense: string[] = [];
-  if (strategy !== 'lexical' && keys.length && denseEnabled()) {
-    try {
-      dense = await findVectors(scope, keys, await embed(query));
-    } catch (error) {
-      if (strategy === 'dense') throw error;
-      console.warn('[RAG] Dense search unavailable. Using BM25.');
+  const version = documents.map((doc) => doc.version).sort().join(':');
+  const build = async () => {
+    const lexical = strategy === 'dense' ? [] : bm25(query, evidence).slice(0, 16).map(({ item }) => item.id);
+    const keys = documents.filter(({ mode }) => mode === 'hybrid').map((doc) => doc.version);
+    let dense: string[] = [];
+    if (strategy !== 'lexical' && keys.length && denseEnabled()) {
+      try {
+        const vector = await cached(scopedKey('embedding', scope, version, [EMBEDDING_VERSION, query]), 3600, () => embed(query));
+        dense = await findVectors(scope, keys, vector);
+      } catch (error) {
+        if (strategy === 'dense') throw error;
+        console.warn('[RAG] Dense search unavailable. Using BM25.');
+      }
     }
-  }
-  return {
-    evidence: rerank(query, evidence, [lexical, dense], count),
-    version: documents.map(({ version }) => version).sort().join(':'),
+    return rerank(query, evidence, [lexical, dense], count).map((item) => item.id);
   };
+  const ids = await cached(scopedKey('retrieval', scope, version, [EMBEDDING_VERSION, query, strategy, count, denseEnabled()]), 90, build);
+  const ranked = new Map(evidence.map((item) => [item.id, item]));
+  return { evidence: ids.flatMap((id) => ranked.get(id) ?? []), version };
 }
 
 export function gradeEvidence(query: string, evidence: Evidence[]) {

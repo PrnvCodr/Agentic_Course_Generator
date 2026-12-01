@@ -6,7 +6,8 @@ const { requireAuth } = require('../middlewares/authMiddleware');
 const { ApiError } = require('../ai/provider.ts');
 const { id } = require('../validators/schemas');
 const { MAX_FILE_BYTES } = require('../rag/parse.ts');
-const { registerDocument, indexDocument, ownedCourse, removeDocument } = require('../rag/documents.ts');
+const { registerDocument, ownedCourse, removeDocument } = require('../rag/documents.ts');
+const { dispatchDocument } = require('../infra/jobs.ts');
 const KnowledgeDocument = require('../models/KnowledgeDocument');
 
 const router = express.Router();
@@ -54,7 +55,7 @@ function readUpload(req, res, next) {
 router.post(base, requireAuth, readUpload, route(async (req, res, scope) => {
   if (!req.file?.size) throw new ApiError(400, 'missing_file', 'Choose a file to upload.');
   const { document, created } = await registerDocument(scope, req.file.originalname, req.file.buffer);
-  if (created) await indexDocument(scope, String(document._id), document.version);
+  if (created) await dispatchDocument(scope, String(document._id), document.version);
   const updated = await KnowledgeDocument.findOne({ ...scope, _id: document._id });
   res.status(created ? 201 : 200).json({ document: describe(updated) });
 }));
@@ -62,12 +63,12 @@ router.post(base, requireAuth, readUpload, route(async (req, res, scope) => {
 router.post(`${base}/:documentId/reindex`, requireAuth, route(async (_req, res, scope, documentId) => {
   const version = randomUUID();
   const document = await KnowledgeDocument.findOneAndUpdate(
-    { ...scope, _id: documentId, status: { $in: ['ready', 'failed'] } },
+    { ...scope, _id: documentId, $or: [{ status: { $in: ['ready', 'failed'] } }, { status: { $in: ['indexing', 'queued'] }, updatedAt: { $lt: new Date(Date.now() - 600000) } }] },
     { version, status: 'queued', chunkCount: 0, chunks: [], failure: '' },
     { new: true },
   );
   if (!document) throw new ApiError(409, 'cannot_reindex', 'This document is unavailable or an indexing run is in progress.');
-  await indexDocument(scope, documentId, version);
+  await dispatchDocument(scope, documentId, version);
   res.json({ document: describe(await KnowledgeDocument.findOne({ ...scope, _id: documentId })) });
 }));
 

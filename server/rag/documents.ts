@@ -4,7 +4,8 @@ import Course from '../models/Course.js';
 import KnowledgeDocument from '../models/KnowledgeDocument.js';
 import { ApiError, limit } from '../ai/provider.ts';
 import { chunkPages, MAX_CHUNKS } from './chunking.ts';
-import { denseEnabled, embed } from './embeddings.ts';
+import { cached, scopedKey } from '../infra/cache.ts';
+import { denseEnabled, embed, EMBEDDING_VERSION } from './embeddings.ts';
 import { fileType, parseDocument } from './parse.ts';
 import { putVectors, removeVectors } from './vectors.ts';
 import type { Scope } from './vectors.ts';
@@ -62,7 +63,7 @@ export async function indexDocument(scope: Scope, documentId: string, version: s
     if (denseEnabled()) {
       const vectors = [];
       for (const [i, chunk] of chunks.entries()) {
-        vectors.push({ id: chunk.id, vector: await embed(chunk.text) });
+        vectors.push({ id: chunk.id, vector: await cached(scopedKey('embedding', scope, version, [EMBEDDING_VERSION, chunk.text]), 3600, () => embed(chunk.text)) });
         if (i % 10 === 0) await progress(20 + Math.floor(65 * (i + 1) / chunks.length));
       }
       await putVectors(scope, documentId, version, vectors);

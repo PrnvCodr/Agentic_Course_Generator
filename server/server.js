@@ -5,6 +5,8 @@ const connectDB = require('./config/db');
 const mongoose = require('mongoose');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const { startWorker, closeJobs } = require('./infra/jobs.ts');
+const { closeCache } = require('./infra/cache.ts');
 const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
@@ -24,11 +26,11 @@ app.use('/api', rateLimit({
   windowMs: 60_000, limit: 90, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: 'Too many requests. Try again shortly.' },
 }));
-app.use(['/api/generate-course', '/api/generate-lesson', '/api/tutor', '/api/tts'], rateLimit({
+app.use(['/api/generate-course', '/api/generate-lesson', '/api/tutor', '/api/tts', '/api/courses/:courseId/generation'], rateLimit({
   windowMs: 60_000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: 'Too many AI requests. Try again shortly.' },
 }));
-for (const name of ['course', 'document', 'youtube', 'tts', 'progress', 'tutor']) {
+for (const name of ['course', 'document', 'generation', 'youtube', 'tts', 'progress', 'tutor']) {
   app.use('/api', require(`./routes/${name}Routes`));
 }
 app.use(errorHandler);
@@ -40,6 +42,7 @@ async function start() {
   async function connect() {
     try {
       await connectDB();
+      if (process.env.WORKER_IN_API === '1') startWorker();
     } catch {
       console.error('[DB] Connection unavailable. Retrying.');
       if (!shuttingDown) reconnect = setTimeout(connect, 15000);
@@ -52,6 +55,8 @@ async function start() {
     clearTimeout(reconnect);
     const deadline = setTimeout(() => process.exit(1), 25000).unref();
     await new Promise((resolve) => server.close(resolve));
+    await closeJobs();
+    closeCache();
     await mongoose.disconnect();
     clearTimeout(deadline);
   }

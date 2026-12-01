@@ -10,7 +10,8 @@ let pending = Promise.resolve();
 export function embed(text: string): Promise<number[]> {
   const task = pending.then(async () => {
     model ??= import('@huggingface/transformers').then(async ({ env, pipeline }) => {
-      env.allowLocalModels = Boolean(process.env.EMBEDDING_LOCAL_ONLY);
+      env.allowLocalModels = process.env.EMBEDDING_LOCAL_ONLY === '1';
+      if (process.env.EMBEDDING_LOCAL_DIR) env.localModelPath = process.env.EMBEDDING_LOCAL_DIR;
       env.allowRemoteModels = process.env.EMBEDDING_LOCAL_ONLY !== '1';
       env.cacheDir = process.env.EMBEDDING_CACHE_DIR || './models-cache';
       if (env.backends.onnx.wasm) env.backends.onnx.wasm.numThreads = 1;

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node --import tsx server.js",
     "dev": "tsx watch server.js",
-    "models": "node --import tsx list-models.js"
+    "models": "node --import tsx list-models.js",
+    "worker": "node --import tsx worker.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^3.8.1",
