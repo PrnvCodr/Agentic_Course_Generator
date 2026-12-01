@@ -1,4 +1,6 @@
 const { generateCourseOutline, generateLessonContent } = require('../services/promptService');
+const { runWorkflow } = require('../agents/workflows.ts');
+const { ApiError } = require('../ai/provider.ts');
 const Course = require('../models/Course');
 const Module = require('../models/Module');
 const Lesson = require('../models/Lesson');
@@ -10,13 +12,19 @@ const mongoose = require('mongoose');
  */
 const generateCourse = async (req, res, next) => {
   try {
-    const { topic } = req.body;
+    const { topic, courseId } = req.body;
     if (!topic || topic.trim().length < 3) {
       return res.status(400).json({ error: 'Please provide a valid topic (at least 3 characters)' });
     }
 
-    const courseData = await generateCourseOutline(topic.trim(), { demo: req.demo });
-    res.json({ success: true, course: courseData });
+    if (req.demo) {
+      const course = await generateCourseOutline(topic, { demo: true });
+      return res.json({ success: true, course });
+    }
+    const scope = courseId ? { owner: req.auth.payload.sub, courseId } : undefined;
+    const answer = await runWorkflow('course', { query: topic, scope });
+    if (!answer.course) throw new ApiError(422, 'insufficient_evidence', answer.reply);
+    res.json({ success: true, course: answer.course, usage: answer.usage });
   } catch (error) {
     next(error);
   }

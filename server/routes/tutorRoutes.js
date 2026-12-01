@@ -3,6 +3,7 @@ const router = express.Router();
 const { generateTutorReply } = require('../services/promptService');
 const { demoOrAuth } = require('../middlewares/authMiddleware');
 const { reserveAI } = require('../ai/quotas');
+const { runWorkflow } = require('../agents/workflows.ts');
 const validate = require('../middlewares/validate');
 const { tutorSchema } = require('../validators/schemas');
 
@@ -11,9 +12,14 @@ const { tutorSchema } = require('../validators/schemas');
  */
 router.post('/tutor', demoOrAuth, validate(tutorSchema), reserveAI, async (req, res, next) => {
   try {
-    const { question, context, history } = req.body;
-    const reply = await generateTutorReply(question, context, history, { demo: req.demo });
-    res.json({ success: true, reply });
+    const { question, courseId, lessonId } = req.body;
+    if (req.demo) {
+      const reply = await generateTutorReply(question, '', [], { demo: true });
+      return res.json({ success: true, reply, citations: [] });
+    }
+    const scope = courseId ? { owner: req.auth.payload.sub, courseId } : undefined;
+    const answer = await runWorkflow('tutor', { query: question, scope, lessonId });
+    res.json({ success: true, ...answer });
   } catch (error) {
     next(error);
   }
