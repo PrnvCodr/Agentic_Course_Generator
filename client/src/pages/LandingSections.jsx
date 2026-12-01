@@ -5,6 +5,7 @@ import LogoLoop from '../components/react-bits/LogoLoop/LogoLoop'
 import AnimatedContent from '../components/react-bits/AnimatedContent/AnimatedContent'
 import BlurText from '../components/react-bits/BlurText/BlurText'
 import GlareHover from '../components/react-bits/GlareHover/GlareHover'
+import TextType from '../components/react-bits/TextType/TextType'
 import Magnet from '../components/react-bits/Magnet/Magnet'
 import { useMotionEffects } from '../hooks/useMotionEffects'
 
@@ -39,7 +40,7 @@ export default function LandingSections({ onBegin }) {
       <MagicBento items={items} className="feature-bento" columns={4} rowHeight={175} gap={12} glowColor="#FF6B00" enableSpotlight={effects} enableBorderGlow={effects} intro={false} clickEffect={false} textAutoHide={false} disableAnimations={!effects} />
     </section>
     <section className="public-section public-workflow" id="workflow">
-      <div><p className="eyebrow">How it works</p><h2>Start with a question. Finish with a plan.</h2><p>Choose a step to see how a topic becomes a course.</p></div>
+      <div><p className="eyebrow">How it works</p><h2>Start with a question. Finish with a plan.</h2><p>Choose a step to see how a topic becomes a course.</p>{effects && <div className="workflow-example" aria-hidden="true"><Code2 size={16} /><TextType text={['Explain binary search with examples', 'Build a revision plan from my notes']} typingSpeed={55} deletingSpeed={30} pauseDuration={2100} startOnVisible /></div>}</div>
       <Stepper width="100%" accentColor="#C5F500" transition={effects ? 'slide' : 'none'} completeButtonText="Review steps" completedContent={<p>Ready to try it? <a href="#start">Start with a topic</a>.</p>}>
         {steps.map(([title, detail]) => <Step key={title} title={title}><div className="workflow-step"><h3>{title}</h3><p>{detail}</p></div></Step>)}
       </Stepper>
