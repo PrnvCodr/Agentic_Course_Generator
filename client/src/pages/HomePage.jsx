@@ -6,8 +6,9 @@ import PromptForm from '../components/PromptForm'
 import CourseCard from '../components/CourseCard'
 import LoadingSpinner from '../components/LoadingSpinner'
 import ErrorMessage from '../components/ErrorMessage'
-import { generateCourse } from '../utils/api'
+import { createWorkspace, generateCourse } from '../utils/api'
 import { saveCourse, listCourses, deleteCourse } from '../utils/library'
+import { hasAuth, isDemo, leaveDemo } from '../utils/demo'
 import { useToast } from '../context/ToastContext'
 
 export default function HomePage() {
@@ -18,6 +19,19 @@ export default function HomePage() {
   const [previewCourse, setPreviewCourse] = useState(null)
   const [savedCourses, setSavedCourses] = useState([])
   const [saving, setSaving] = useState(false)
+  const [workspace, setWorkspace] = useState('')
+  const [creating, setCreating] = useState(false)
+
+  const create = async (event) => {
+    event.preventDefault()
+    setCreating(true)
+    setError(null)
+    try {
+      const { data } = await createWorkspace(workspace.trim())
+      navigate(`/course/${data.course._id}`)
+    } catch (failure) { setError(failure.message) }
+    finally { setCreating(false) }
+  }
 
   useEffect(() => {
     fetchCourses()
@@ -52,7 +66,7 @@ export default function HomePage() {
       const saved = await saveCourse(previewCourse)
       setSavedCourses(prev => [saved, ...prev])
       setPreviewCourse(null)
-      toast.success(saved.local ? 'Saved locally (no database connected)' : 'Course saved!')
+      toast.success(saved.local ? 'Saved in this demo browser' : 'Course saved!')
       navigate(`/course/${saved._id}`)
     } catch (err) {
       const msg = err.response?.data?.error || err.message
@@ -81,7 +95,7 @@ export default function HomePage() {
       <motion.div className="hero-section" variants={fadeUp}>
         <div className="hero-badges">
           <span className="badge badge-pink">AI-Powered</span>
-          <span className="badge badge-cyan">Free</span>
+          <span className="badge badge-cyan">{isDemo ? 'Demo mode' : 'Free'}</span>
         </div>
         <h1 className="hero-title">
           Turn Any Topic Into a{' '}
@@ -96,6 +110,13 @@ export default function HomePage() {
       {/* Prompt Form */}
       <motion.div className="prompt-section" variants={fadeUp}>
         <PromptForm onGenerate={handleGenerate} loading={loading} />
+        {isDemo ? <div className="learning-actions">
+          <button className="btn btn-secondary btn-sm" disabled={loading} onClick={() => handleGenerate('Active Recall')}>Open sample course</button>
+          {hasAuth && <button className="btn btn-ghost btn-sm" onClick={leaveDemo}>Leave demo</button>}
+        </div> : <form className="learning-actions" onSubmit={create}>
+          <label>Build a course from documents <input className="learning-input" value={workspace} onChange={(event) => setWorkspace(event.target.value)} placeholder="Course topic" minLength={3} maxLength={200} required /></label>
+          <button className="btn btn-secondary btn-sm" disabled={creating}>Create workspace</button>
+        </form>}
       </motion.div>
 
       {/* Loading state */}

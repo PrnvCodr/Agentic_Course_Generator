@@ -25,7 +25,7 @@ async function answer(req, options = {}) {
 router.post('/tutor', demoOrAuth, validate(tutorSchema), reserveAI, async (req, res, next) => {
   if (req.get('Accept')?.includes('text/event-stream')) return verifiedStream(answer)(req, res, next);
   try {
-    res.json(await answer(req));
+    res.json(await answer(req, { signal: AbortSignal.timeout(90000) }));
   } catch (error) {
     next(error);
   }

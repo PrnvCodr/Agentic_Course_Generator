@@ -2,21 +2,31 @@
 // with best-effort backend sync when a database is available.
 import { getProgressAll, updateCourseProgressApi } from './api'
 
-const KEY = 'ttl_progress_v1'
+import { isDemo } from './demo'
+
+let scope = isDemo ? 'demo' : undefined
+const key = () => scope && `ttl_progress_v2:${encodeURIComponent(scope)}`
 const listeners = new Set()
 
 let cache = load()
 
+export function setProgressScope(next) {
+  if (next === scope) return
+  scope = next
+  cache = load()
+  listeners.forEach((fn) => fn(cache))
+}
+
 function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} }
+  try { return JSON.parse(key() && localStorage.getItem(key())) || {} } catch { return {} }
 }
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(cache)) } catch { /* ignore */ }
+  try { if (key()) localStorage.setItem(key(), JSON.stringify(cache)) } catch { /* ignore */ }
   listeners.forEach((fn) => fn(cache))
 }
 const EMPTY = { completedLessons: [], quizScores: {}, lastLesson: '' }
 function sync(courseId) {
-  updateCourseProgressApi(courseId, cache[courseId]).catch(() => {})
+  if (!isDemo && scope) updateCourseProgressApi(courseId, cache[courseId]).catch(() => {})
 }
 
 export function subscribe(fn) {
@@ -54,7 +64,9 @@ export function setLastLesson(courseId, path) {
 
 export async function hydrate() {
   try {
+    const current = scope
     const res = await getProgressAll()
+    if (scope !== current) return
     const rows = res.data.progress || []
     if (!rows.length) return
     const next = { ...cache }

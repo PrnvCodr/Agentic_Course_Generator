@@ -9,7 +9,9 @@ import {
   updateLesson as apiUpdateLesson,
 } from './api'
 
-const LKEY = 'ttl_local_courses_v1'
+import { isDemo } from './demo'
+
+const LKEY = 'ttl_demo_courses_v1'
 
 const load = () => {
   try { return JSON.parse(localStorage.getItem(LKEY)) || [] } catch { return [] }
@@ -46,30 +48,19 @@ function buildLocalCourse(course) {
 }
 
 export async function saveCourse(course) {
-  try {
-    const res = await apiSaveCourse(course)
-    return res.data.course
-  } catch {
-    // No database available — persist locally so the flow still works.
-    const local = buildLocalCourse(course)
-    const list = load()
-    list.unshift(local)
-    persist(list)
-    return local
-  }
+  if (!isDemo) return (await apiSaveCourse(course)).data.course
+  const local = buildLocalCourse(course)
+  persist([local, ...load()].slice(0, 30))
+  return local
 }
 
 export async function listCourses() {
-  let backend = []
-  try {
-    const res = await apiGetCourses()
-    backend = res.data.courses || []
-  } catch { /* ignore */ }
-  return [...backend, ...load()]
+  if (isDemo) return load()
+  return (await apiGetCourses()).data.courses || []
 }
 
 export async function getCourse(id) {
-  if (isLocal(id)) {
+  if (isDemo && isLocal(id)) {
     const course = load().find((c) => c._id === id)
     if (!course) throw new Error('Course not found')
     return course
@@ -79,7 +70,7 @@ export async function getCourse(id) {
 }
 
 export async function deleteCourse(id) {
-  if (isLocal(id)) {
+  if (isDemo && isLocal(id)) {
     persist(load().filter((c) => c._id !== id))
     return
   }
@@ -87,7 +78,7 @@ export async function deleteCourse(id) {
 }
 
 export async function saveLessonContent(courseId, lessonId, { content, objectives }) {
-  if (isLocal(courseId)) {
+  if (isDemo && isLocal(courseId)) {
     const list = load()
     const course = list.find((c) => c._id === courseId)
     if (course) {

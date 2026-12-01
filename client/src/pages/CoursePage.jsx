@@ -5,6 +5,9 @@ import { pageVariants, collapse, fadeUp, staggerContainer, pressable } from '../
 import ErrorMessage from '../components/ErrorMessage'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { getCourse } from '../utils/library'
+import CourseKnowledge from '../components/CourseKnowledge'
+import SourceCitations from '../components/SourceCitations'
+import { isDemo } from '../utils/demo'
 import { useCourseProgress } from '../hooks/useProgress'
 
 export default function CoursePage() {
@@ -73,9 +76,10 @@ export default function CoursePage() {
             </div>
             <div className="stat-pill">
               <span>⚡</span>
-              AI Generated
+              {course.draft ? 'Draft' : isDemo ? 'Demo' : 'Course'}
             </div>
           </div>
+          <SourceCitations citations={course.citations} />
           {pct > 0 && (
             <div className="course-progress-bar">
               <div className="cpb-track">
@@ -99,6 +103,8 @@ export default function CoursePage() {
       </motion.header>
 
       <div className="divider" />
+
+      {!isDemo && <CourseKnowledge key={id} course={course} onUpdated={(updated) => { setCourse(updated); setExpandedModules({ 0: true }) }} />}
 
       {/* Modules Accordion */}
       <motion.section className="modules-section" variants={staggerContainer}>

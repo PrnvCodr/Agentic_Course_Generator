@@ -56,3 +56,12 @@ export async function cached<T>(key: string, seconds: number, run: () => Promise
 export function closeCache() {
   redis?.disconnect();
 }
+
+const minuteWindow = 'local n = redis.call("incr", KEYS[1]); if n == 1 then redis.call("expire", KEYS[1], 65) end; return n';
+
+export async function withinUserRate(owner: string, max: number) {
+  const minute = Math.floor(Date.now() / 60000);
+  const key = `ttl:v1:ai-rate:${digest(owner)}:${minute}`;
+  const count = await client()?.eval(minuteWindow, 1, key).catch(() => undefined);
+  return typeof count !== 'number' || count <= max;
+}

@@ -10,10 +10,10 @@ const cache = new NodeCache({ stdTTL: 6 * 60 * 60 });
  * GET /api/youtube?query=...
  * Proxy YouTube Data API v3 search to avoid exposing key on frontend.
  */
-router.get('/youtube', async (req, res, next) => {
+router.get('/youtube', async (req, res) => {
   try {
     const { query } = req.query;
-    if (!query) return res.status(400).json({ error: 'query parameter is required' });
+    if (typeof query !== 'string' || !query.trim() || query.length > 250) return res.status(400).json({ error: 'query parameter is required' });
 
     const cached = cache.get(query);
     if (cached) return res.json(cached);
@@ -41,6 +41,7 @@ router.get('/youtube', async (req, res, next) => {
         relevanceLanguage: 'en',
         safeSearch: 'strict',
       },
+      timeout: 5000,
     });
 
     const items = response.data.items;
@@ -59,8 +60,8 @@ router.get('/youtube', async (req, res, next) => {
     };
     cache.set(query, payload);
     res.json(payload);
-  } catch (error) {
-    console.error('YouTube API error:', error.message);
+  } catch {
+    console.warn('[Video] YouTube search unavailable');
     // Graceful fallback
     res.json({
       success: true,

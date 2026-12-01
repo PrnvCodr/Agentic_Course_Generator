@@ -1,7 +1,10 @@
 const mongoose = require('mongoose');
 
 const chunk = new mongoose.Schema({
-  id: String, page: Number, offset: Number, text: String,
+  id: { type: String, required: true },
+  page: { type: Number, required: true },
+  offset: { type: Number, required: true },
+  text: { type: String, required: true },
 }, { _id: false });
 const schema = new mongoose.Schema({
   owner: { type: String, required: true },
@@ -15,6 +18,7 @@ const schema = new mongoose.Schema({
   version: { type: String, required: true },
   mode: String,
   chunks: { type: [chunk], select: false, default: [] },
+  progress: { type: Number, default: 0 },
   chunkCount: { type: Number, default: 0 },
   failure: String,
 }, { timestamps: true });

@@ -144,7 +144,7 @@ export async function createGeneration(scope: Scope, topic: string) {
     const created = await CourseGeneration.findOneAndUpdate(
       { ...key, status: { $in: ['failed', 'cancelled'] } },
       {
-        $setOnInsert: { topic }, $set: { status: 'queued', runId, timeline: [], expiresAt: new Date(Date.now() + 86400000) },
+        $setOnInsert: { topic, revision: version }, $set: { status: 'queued', runId, timeline: [], expiresAt: new Date(Date.now() + 86400000) },
         $unset: { course: 1, error: 1, code: 1 },
       },
       { upsert: true, new: true },

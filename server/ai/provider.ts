@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { getEncoding } from 'js-tiktoken';
+import { get_encoding } from 'tiktoken';
 import type { ChatCompletionMessageParam, ChatCompletionTool } from 'openai/resources/chat/completions';
 import type { ZodType } from 'zod';
 
@@ -25,8 +25,8 @@ export const models = () => ({
 });
 
 export const aiEnabled = () => Boolean(process.env.AICREDITS_API_KEY?.trim());
-let encoder: ReturnType<typeof getEncoding> | undefined;
-export const tokenCount = (text: string) => (encoder ??= getEncoding('o200k_base')).encode(text, [], []).length;
+let encoder: ReturnType<typeof get_encoding> | undefined;
+export const tokenCount = (text: string) => (encoder ??= get_encoding('o200k_base')).encode(text, [], []).length;
 
 export class RunBudget {
   remaining = limit('MAX_TOKENS_PER_RUN', 10000, 512, 32000);
@@ -63,9 +63,12 @@ type Options = {
   max?: number;
   signal?: AbortSignal;
   json?: boolean;
+  stream?: boolean;
   tools?: ChatCompletionTool[];
   onDelta?: (text: string) => void;
 };
+
+let activeCalls = 0;
 
 export function createProvider(client?: OpenAI) {
   return async function complete(messages: ChatCompletionMessageParam[], options: Options = {}) {
@@ -90,12 +93,18 @@ export function createProvider(client?: OpenAI) {
       ...(options.json ? { response_format: { type: 'json_object' as const } } : {}),
       ...(options.tools ? { tools: options.tools } : {}),
     };
+    if (activeCalls >= limit('AI_CONCURRENT_CALLS', 2, 1, 8)) {
+      throw new ApiError(429, 'ai_busy', 'The AI is busy. Try again shortly.');
+    }
+    activeCalls++;
     try {
-      if (options.onDelta) {
+      if (options.onDelta || options.stream) {
         const stream = await sdk.chat.completions.create({ ...body, stream: true, stream_options: { include_usage: true } }, { signal: options.signal });
         let text = '';
         let reported = false;
         for await (const chunk of stream) {
+          const finish = chunk.choices[0]?.finish_reason;
+          if (finish === 'length' || finish === 'content_filter') throw new ApiError(502, 'ai_incomplete', 'The AI response was incomplete. Try a narrower request.');
           if (chunk.usage) {
             budget.usage.input += chunk.usage.prompt_tokens;
             budget.usage.output += chunk.usage.completion_tokens;
@@ -104,7 +113,7 @@ export function createProvider(client?: OpenAI) {
           const delta = chunk.choices[0]?.delta.content;
           if (delta) {
             text += delta;
-            options.onDelta(delta);
+            options.onDelta?.(delta);
           }
         }
         if (!reported) {
@@ -126,6 +135,8 @@ export function createProvider(client?: OpenAI) {
       return { text, toolCalls: choice.message.tool_calls ?? [] };
     } catch (error) {
       throw upstreamError(error);
+    } finally {
+      activeCalls--;
     }
   };
 }

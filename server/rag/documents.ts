@@ -12,7 +12,7 @@ import type { Scope } from './vectors.ts';
 
 export async function ownedCourse(scope: Scope) {
   if (mongoose.connection.readyState !== 1) throw new ApiError(503, 'db_unavailable', 'The database is getting ready.');
-  const course = await Course.findOne({ _id: scope.courseId, creator: scope.owner }).lean();
+  const course = await Course.findOne({ _id: scope.courseId, creator: scope.owner, deleting: { $ne: true } }).lean();
   if (!course) throw new ApiError(404, 'course_not_found', 'Course not found.');
   return course;
 }
@@ -53,7 +53,11 @@ export async function indexDocument(scope: Scope, documentId: string, version: s
   if (!document) return;
   try {
     await ownedCourse(scope);
-    await progress(10);
+    const updateProgress = async (percent: number) => {
+      await KnowledgeDocument.updateOne({ ...key, status: 'indexing' }, { progress: percent });
+      await progress(percent);
+    };
+    await updateProgress(10);
     const pages = await parseDocument(document.name, Buffer.from(document.bytes));
     const chunks = await chunkPages(pages, version);
     if (!chunks.length || chunks.length > MAX_CHUNKS) {
@@ -64,13 +68,13 @@ export async function indexDocument(scope: Scope, documentId: string, version: s
       const vectors = [];
       for (const [i, chunk] of chunks.entries()) {
         vectors.push({ id: chunk.id, vector: await cached(scopedKey('embedding', scope, version, [EMBEDDING_VERSION, chunk.text]), 3600, () => embed(chunk.text)) });
-        if (i % 10 === 0) await progress(20 + Math.floor(65 * (i + 1) / chunks.length));
+        if (i % 10 === 0) await updateProgress(20 + Math.floor(65 * (i + 1) / chunks.length));
       }
       await putVectors(scope, documentId, version, vectors);
       mode = 'hybrid';
     }
     await KnowledgeDocument.updateOne({ ...key, status: 'indexing' }, {
-      status: 'ready', chunks, chunkCount: chunks.length, mode,
+      status: 'ready', chunks, chunkCount: chunks.length, mode, progress: 100,
     });
     await removeVectors(scope, documentId, version).catch(() => console.warn('[RAG] Stale vector cleanup deferred'));
   } catch (error) {
@@ -83,7 +87,7 @@ export async function indexDocument(scope: Scope, documentId: string, version: s
 export async function removeDocument(scope: Scope, documentId: string) {
   const key = { ...scope, _id: documentId };
   const document = await KnowledgeDocument.findOneAndUpdate(
-    { ...key, status: { $ne: 'indexing' } },
+    { ...key, $or: [{ status: { $ne: 'indexing' } }, { updatedAt: { $lt: new Date(Date.now() - 600000) } }] },
     { status: 'deleting' },
   );
   if (!document) {

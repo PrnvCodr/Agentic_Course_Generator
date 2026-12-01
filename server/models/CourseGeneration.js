@@ -5,6 +5,7 @@ const schema = new mongoose.Schema({
   owner: { type: String, required: true },
   courseId: { type: String, required: true },
   runId: String,
+  revision: String,
   topic: { type: String, required: true },
   status: { type: String, default: 'queued' },
   timeline: { type: [mongoose.Schema.Types.Mixed], default: [] },

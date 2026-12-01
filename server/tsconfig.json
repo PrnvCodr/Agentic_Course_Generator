@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["agents/**/*.ts", "ai/**/*.ts", "infra/**/*.ts", "rag/**/*.ts", "tools/**/*.ts", "mcp.ts", "eval/**/*.ts"]
+}

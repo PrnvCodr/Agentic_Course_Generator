@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { z } = require('zod');
 const {
   generateCourse,
   generateLesson,
@@ -8,6 +9,8 @@ const {
   getCourseById,
   deleteCourse,
   updateLesson,
+  createWorkspace,
+  applyGeneration,
 } = require('../controllers/courseController');
 const { demoOrAuth, requireAuth } = require('../middlewares/authMiddleware');
 const { reserveAI } = require('../ai/quotas');
@@ -20,7 +23,9 @@ router.post('/generate-lesson', demoOrAuth, validate(generateLessonSchema), rese
 
 // Course CRUD
 router.get('/courses',        requireAuth, getCourses);
-router.post('/courses',       requireAuth, validate(outlineSchema.extend({ prompt: require('zod').z.string().max(200).optional() })), saveCourse);
+router.post('/courses',       requireAuth, validate(outlineSchema.extend({ prompt: z.string().max(200).optional() })), saveCourse);
+router.post('/courses/workspaces', requireAuth, validate(generateCourseSchema), createWorkspace);
+router.put('/courses/:id/curriculum', requireAuth, validate(z.object({ jobId: z.string().regex(/^[a-f0-9]{64}$/) })), applyGeneration);
 router.get('/courses/:id',    requireAuth, getCourseById);
 router.delete('/courses/:id', requireAuth, deleteCourse);
 router.put('/lessons/:id',    requireAuth, validate(lessonSchema.omit({ title: true })), updateLesson);

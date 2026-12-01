@@ -1,11 +1,6 @@
 import { useAuth0 } from '@auth0/auth0-react'
 
-// Whether Auth0 is actually configured with real credentials
-export const isAuth0Configured = !!(
-  import.meta.env.VITE_AUTH0_DOMAIN &&
-  !import.meta.env.VITE_AUTH0_DOMAIN.includes('placeholder') &&
-  !import.meta.env.VITE_AUTH0_DOMAIN.includes('YOUR_AUTH0')
-)
+import { hasAuth, isDemo } from '../utils/demo'
 
 // Identity used in demo mode when Auth0 is not configured.
 const GUEST_USER = {
@@ -29,13 +24,15 @@ export function useAuth() {
   const auth = useAuth0()
 
   // Demo mode: no Auth0 credentials -> act as a signed-in guest.
-  if (!isAuth0Configured) {
+  if (isDemo) {
     return {
       ...auth,
       isAuthenticated: true,
       isLoading: false,
       user: GUEST_USER,
       isConfigured: false,
+      isDemo: true,
+      canSignIn: hasAuth,
       safeLogin: () => {},
       safeLogout: () => {},
       getIdTokenClaims: async () => null,

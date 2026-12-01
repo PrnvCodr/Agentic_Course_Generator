@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const { createHash } = require('node:crypto');
 const { ApiError, aiEnabled, limit } = require('./provider.ts');
 
+const { withinUserRate } = require('../infra/cache.ts');
+
 const Counter = mongoose.model('AIUsageCounter', new mongoose.Schema({
   _id: String,
   count: Number,
@@ -28,6 +30,9 @@ async function reserveAI(req, res, next) {
   try {
     if (!aiEnabled() || mongoose.connection.readyState !== 1) {
       throw new ApiError(503, 'ai_disabled', 'Live AI is currently unavailable.');
+    }
+    if (!await withinUserRate(req.auth.payload.sub, limit('AI_USER_REQUESTS_PER_MINUTE', 6, 1, 60))) {
+      throw new ApiError(429, 'ai_minute_limit', 'Too many AI requests. Try again in a minute.');
     }
     const date = new Date().toISOString().slice(0, 10);
     const expires = new Date(Date.parse(date) + 2 * 86400000);

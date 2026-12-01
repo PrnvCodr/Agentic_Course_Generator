@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react'
-import jsPDF from 'jspdf'
-import html2canvas from 'html2canvas'
 
 export default function LessonPDFExporter({ lesson, content = [] }) {
   const [exporting, setExporting] = useState(false)
@@ -10,6 +8,7 @@ export default function LessonPDFExporter({ lesson, content = [] }) {
     if (!contentRef.current) return
     setExporting(true)
     try {
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')])
       const canvas = await html2canvas(contentRef.current, {
         scale: 2, useCORS: true, backgroundColor: '#0c0a15', logging: false,
       })
@@ -58,7 +57,7 @@ export default function LessonPDFExporter({ lesson, content = [] }) {
       </button>
 
       {/* Hidden export layout */}
-      <div ref={contentRef} style={{ position: 'absolute', left: '-9999px', top: 0, width: '800px', padding: '40px', background: '#0c0a15', color: '#f0eeff', fontFamily: 'Arial, sans-serif' }}>
+      <div ref={contentRef} aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 0, width: '800px', padding: '40px', background: '#0c0a15', color: '#f0eeff', fontFamily: 'Arial, sans-serif' }}>
         <h1 style={{ fontSize: 24, marginBottom: 8, color: '#c77dff' }}>{lesson?.title}</h1>
         {lesson?.objectives?.length > 0 && (
           <div style={{ marginBottom: 24, padding: 16, background: 'rgba(247,37,133,0.08)', borderRadius: 8, border: '1px solid rgba(247,37,133,0.2)' }}>

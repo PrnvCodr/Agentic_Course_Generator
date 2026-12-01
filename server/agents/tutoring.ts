@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import KnowledgeDocument from '../models/KnowledgeDocument.js';
 import TutorMemory from '../models/TutorMemory.js';
-import { cached, scopedKey } from '../infra/cache.ts';
+import { cached, digest, scopedKey } from '../infra/cache.ts';
 import { ownedCourse } from '../rag/documents.ts';
 import { terms } from '../rag/ranking.ts';
-import { learnerProgress } from '../tools/learning.ts';
+import { learnerProgress, lessonEvidence } from '../tools/learning.ts';
 import { runWorkflow } from './workflows.ts';
 import type { WorkflowInput } from './workflows.ts';
 import type { Scope } from '../rag/vectors.ts';
@@ -47,7 +47,7 @@ export async function tutor(input: WorkflowInput & { scope: Scope }) {
   const topics = [...new Set(past.flatMap((turn) => turn.topics))].slice(-12);
   const queryWords = new Set(terms(query));
   const summaries = past.filter((turn) => turn.topics.some((term) => queryWords.has(term)))
-    .slice(-3).map((turn) => turn.question.slice(0, 140));
+    .slice(-3).map((turn) => (turn.question ?? '').slice(0, 140));
   const learner = {
     preferences: entry?.preferences ?? {},
     completedLessons: progress.completedLessons.length,
@@ -55,10 +55,10 @@ export async function tutor(input: WorkflowInput & { scope: Scope }) {
       .filter(([, score]) => score.total && score.correct / score.total < 0.7).map(([key]) => key).slice(-8),
     topics, summaries,
   };
-  const lessonCacheVersion = lessonId ? 'mutable-lesson' : '';
-  const key = scopedKey('tutor', scope, revision, { query, lessonCacheVersion, lessonId, recent, learner });
+  const lessonCacheVersion = lessonId ? digest(await lessonEvidence(scope, lessonId)) : '';
+  const key = scopedKey('tutor', scope, revision, { query, lessonCacheVersion, lessonId, memory: String(entry?._id), recent, learner });
   const run = () => runWorkflow('tutor', { ...input, history: recent, learner });
-  const result = lessonId ? await run() : await cached(key, 300, run, true);
+  const result = await cached(key, 300, run, true);
   signal?.throwIfAborted();
   await TutorMemory.updateOne({ ...scope, _id: entry?._id }, {
     $push: { turns: { $each: [{

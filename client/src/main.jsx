@@ -7,6 +7,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { ToastProvider } from './context/ToastContext.jsx'
 import './index.css'
+import { isDemo } from './utils/demo'
 
 const domain   = import.meta.env.VITE_AUTH0_DOMAIN   || 'placeholder.auth0.com'
 const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID || 'placeholder'
@@ -22,6 +23,8 @@ function Auth0ProviderWithNavigate({ children }) {
   const onRedirectCallback = (appState) => {
     navigate(appState?.returnTo || '/', { replace: true })
   }
+
+  if (isDemo) return children
 
   return (
     <Auth0Provider

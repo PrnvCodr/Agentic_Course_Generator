@@ -1,3 +1,5 @@
+import { Worker } from 'node:worker_threads';
+import { join } from 'node:path';
 import { ApiError } from '../ai/provider.ts';
 import { MAX_TEXT } from './chunking.ts';
 import type { Page } from './chunking.ts';
@@ -26,37 +28,19 @@ export async function parseDocument(name: string, bytes: Buffer): Promise<Page[]
       throw new ApiError(415, 'invalid_encoding', 'The document must contain valid UTF-8 text.');
     }
   }
-  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const task = getDocument({
-    data: new Uint8Array(bytes),
-    isEvalSupported: false,
-    disableFontFace: true,
-    useSystemFonts: false,
-    stopAtErrors: true,
-    maxImageSize: 4_000_000,
-    verbosity: 0,
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(join(__dirname, 'pdf-worker.js'), {
+      execArgv: [], workerData: { bytes, maxPages: MAX_PAGES, maxText: MAX_TEXT },
+      resourceLimits: { maxOldGenerationSizeMb: 80, maxYoungGenerationSizeMb: 16 },
+    });
+    const fail = () => reject(new ApiError(422, 'invalid_pdf', 'Could not extract text from this PDF. Use a smaller, text-based PDF.'));
+    const timer = setTimeout(() => { fail(); void worker.terminate(); }, PARSE_TIMEOUT_MS);
+    worker.once('message', (result) => {
+      if (result.code === 'limit') reject(new ApiError(413, 'pdf_limit', 'Use a PDF with at most 30 pages and 58,000 characters.'));
+      else if (result.pages) resolve(result.pages);
+      else fail();
+    });
+    worker.once('error', fail);
+    worker.once('exit', () => { clearTimeout(timer); fail(); });
   });
-  const timer = setTimeout(() => { void task.destroy().catch(() => {}); }, PARSE_TIMEOUT_MS);
-  try {
-    const pdf = await task.promise;
-    if (pdf.numPages > MAX_PAGES) throw new ApiError(413, 'page_limit', `Use PDFs with at most ${MAX_PAGES} pages.`);
-    const pages: Page[] = [];
-    let total = 0;
-    for (let index = 1; index <= pdf.numPages; index++) {
-      const page = await pdf.getPage(index);
-      const content = await page.getTextContent();
-      const text = content.items.map((item) => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('').trim();
-      total += text.length;
-      if (total > MAX_TEXT) throw new ApiError(413, 'text_limit', 'This PDF has too much text. Split it into smaller files.');
-      if (text) pages.push({ page: index, text });
-      page.cleanup();
-    }
-    return pages;
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
-    throw new ApiError(422, 'invalid_pdf', 'Could not extract text from this PDF. Use a smaller, text-based PDF.');
-  } finally {
-    clearTimeout(timer);
-    await task.destroy().catch(() => {});
-  }
 }

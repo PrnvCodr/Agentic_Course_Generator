@@ -1,4 +1,5 @@
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
+import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
 import { ApiError, limit, RunBudget, structured } from '../ai/provider.ts';
 import { outlineSchema } from '../validators/schemas.js';
@@ -90,10 +91,13 @@ export function makeWorkflow(kind: 'course' | 'tutor', deps = { structured, scop
         messages('Rewrite the question as a short search query with synonyms. Output {"query":"..."}.', { query: s.input.query }),
         { ...options(s), fast: true, max: 120 })
       : { query: s.searchQuery };
-    const { evidence: documents } = await tools.search.invoke({ query: rewrite.query, strategy: s.searches ? 'lexical' : 'hybrid' });
+    const { evidence: documents, version } = await tools.search.invoke({ query: rewrite.query, strategy: s.searches ? 'lexical' : 'hybrid' });
     const lesson = s.input.lessonId ? await tools.lesson.invoke({ lessonId: s.input.lessonId }) : [];
     const union = new Map([...s.evidence, ...documents, ...lesson].map((item) => [item.id, item]));
     const relevant = [...union.values()].slice(0, 7);
+    if (version === '' && !relevant.length) {
+      return { evidence: [], searches: s.searches + 1, retrySearch: false, result: abstain() };
+    }
     const evidenceSufficient = s.intent === 'course' ? relevant.length > 0 : gradeEvidence(rewrite.query, relevant);
     return {
       evidence: relevant, searches: s.searches + 1, searchQuery: rewrite.query,
@@ -120,16 +124,20 @@ export function makeWorkflow(kind: 'course' | 'tutor', deps = { structured, scop
       return { draft };
     }
     if (s.intent === 'quiz') {
-      const draft = await deps.structured(quizSchema, messages(
+      const generateQuiz = tool(({ question }) => deps.structured(quizSchema, messages(
         'Write one evidence-grounded multiple choice question. Return question, four options, zero-based answer, explanation and sources ([{id,quote}]).',
-        input,
-      ), { ...options(s), fast: true, max: 450 });
+        { ...input, question },
+      ), { ...options(s), fast: true, max: 450 }), {
+        name: 'generate_quiz', description: 'Generate one practice question from verified course evidence.',
+        schema: z.object({ question: z.string().trim().min(1).max(2000) }),
+      });
+      const draft = await generateQuiz.invoke({ question: s.input.query });
       return { draft };
     }
     const draft = await deps.structured(answerSchema, messages(
       'Answer in 1 to 4 short statements. Return {"claims":[{"text":"…","sources":[{"id":"…","quote":"verbatim supporting excerpt"}]}]}. Return an empty claims array when evidence is insufficient.',
       input,
-    ), { ...options(s), fast: true, max: 650 });
+    ), { ...options(s), fast: true, max: 650, stream: true });
     return { draft };
   }
 

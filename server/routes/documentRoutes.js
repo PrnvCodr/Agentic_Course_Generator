@@ -29,8 +29,9 @@ function route(handler) {
 }
 
 function describe(doc) {
-  const { _id, name, size, status, mode, chunkCount, failure } = doc;
-  return { id: String(_id), name, size, status, mode, chunkCount, failure };
+  const { _id, name, size, status, mode, chunkCount, failure, updatedAt, progress } = doc;
+  const stalled = ['queued', 'indexing'].includes(status) && updatedAt < new Date(Date.now() - 600000);
+  return { id: String(_id), name, size, status: stalled ? 'failed' : status, mode, chunkCount, progress, failure: stalled ? 'Indexing was interrupted. Re-index to retry.' : failure };
 }
 
 router.get(base, requireAuth, route(async (_req, res, scope) => {
@@ -64,7 +65,7 @@ router.post(`${base}/:documentId/reindex`, requireAuth, route(async (_req, res, 
   const version = randomUUID();
   const document = await KnowledgeDocument.findOneAndUpdate(
     { ...scope, _id: documentId, $or: [{ status: { $in: ['ready', 'failed'] } }, { status: { $in: ['indexing', 'queued'] }, updatedAt: { $lt: new Date(Date.now() - 600000) } }] },
-    { version, status: 'queued', chunkCount: 0, chunks: [], failure: '' },
+    { version, status: 'queued', chunkCount: 0, progress: 0, chunks: [], failure: '' },
     { new: true },
   );
   if (!document) throw new ApiError(409, 'cannot_reindex', 'This document is unavailable or an indexing run is in progress.');

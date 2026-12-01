@@ -58,8 +58,9 @@ export default function LessonPage() {
 
   const doGenerate = async (c, mod, ls) => {
     setGenerating(true)
+    setError(null)
     try {
-      const res = await generateLesson(c.title, mod.title, ls.title)
+      const res = await generateLesson(c.title, mod.title, ls.title, courseId, ls._id)
       const generated = res.data.lesson
       setLesson({ ...generated, _id: ls._id })
       await saveLessonContent(courseId, ls._id, { content: generated.content, objectives: generated.objectives })
@@ -89,7 +90,6 @@ export default function LessonPage() {
   const totalMcqs = content.filter((b) => b.type === 'mcq').length
   const answeredCount = Object.keys(quizResults).length
   const correctCount = Object.values(quizResults).filter(Boolean).length
-  const lessonText = content.filter((b) => b.type === 'heading' || b.type === 'paragraph').map((b) => b.text).join('\n')
 
   const handleQuizAnswer = (idx, correct) => setQuizResults((prev) => ({ ...prev, [idx]: correct }))
 
@@ -163,7 +163,7 @@ export default function LessonPage() {
           </div>
           <h1 className="lesson-title">{lesson.title}</h1>
           <div className="lesson-actions">
-            <TutorChat context={`Lesson: ${lesson.title}\n\n${lessonText}`} />
+            <TutorChat courseId={courseId} lessonId={lesson._id} />
             <TTSPlayer content={lesson.content || []} />
             <LessonPDFExporter lesson={lesson} content={lesson.content || []} />
             <button className={`btn btn-sm ${completed ? 'btn-secondary' : 'btn-primary'}`} onClick={toggleComplete}>

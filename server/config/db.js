@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-mongoose.set('bufferCommands', false);
+mongoose.set('bufferTimeoutMS', 3000);
 
 module.exports = async function connectDB() {
   if (!process.env.MONGO_URI) return;

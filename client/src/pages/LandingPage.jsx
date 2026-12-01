@@ -56,6 +56,7 @@ export default function LandingPage() {
           <motion.button id="landing-signin-btn" className="btn btn-primary btn-lg landing-cta-btn" onClick={handleLogin} {...pressable}>
             Get Started — Sign In
           </motion.button>
+          <a className="btn btn-secondary" href="/demo">Explore demo</a>
           <p className="text-xs text-muted" style={{ marginTop: 8 }}>
             Free · No credit card · Your courses stay private
           </p>
