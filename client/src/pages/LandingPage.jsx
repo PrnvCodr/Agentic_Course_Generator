@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import PillNav from '../components/react-bits/PillNav/PillNav'
 import RotatingText from '../components/react-bits/RotatingText/RotatingText'
 import GradientText from '../components/react-bits/GradientText/GradientText'
+import GlitchText from '../components/react-bits/GlitchText/GlitchText'
 import BorderGlow from '../components/react-bits/BorderGlow/BorderGlow'
 import logo from '../assets/logo.png'
 import './landing.css'
@@ -78,7 +79,11 @@ export default function LandingPage() {
       <section className="public-hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
           <p className="eyebrow"><Sparkles size={15} aria-hidden="true" /> Your personal AI classroom</p>
-          <h1 id="hero-heading">Learn anything<span className="hero-period">.</span><br />{effects ? <GradientText colors={['#C5F500', '#FF6B00', '#C5F500']} animationSpeed={15}>Make it yours.</GradientText> : <span className="hero-accent">Make it yours.</span>}</h1>
+          <h1 id="hero-heading">
+            <GlitchText className="hero-glitch" mode="slices" trigger="always" speed={1} intensity={0.5}
+              offset={6} shadowColors={['#FF6B00', '#C5F500']}>Learn anything.</GlitchText><br />
+            {effects ? <GradientText colors={['#C5F500', '#FF6B00', '#C5F500']} animationSpeed={15}>Make it yours.</GradientText> : <span className="hero-accent">Make it yours.</span>}
+          </h1>
           <p className="hero-description">Turn a topic or your own documents into a course you can actually work through. Study at your pace, practice with quizzes, and ask a tutor that cites your material.</p>
           <div className="hero-capabilities"><span className="signal" aria-hidden="true" />{effects ? <span aria-hidden="true"><RotatingText texts={capabilities} splitBy="words" rotationInterval={3500} staggerDuration={0.035} /></span> : capabilities[0]}</div>
           <div id="start" className="hero-start">
