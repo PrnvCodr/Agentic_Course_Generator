@@ -65,13 +65,17 @@ export async function indexDocument(scope: Scope, documentId: string, version: s
     }
     let mode = 'lexical';
     if (denseEnabled()) {
-      const vectors = [];
-      for (const [i, chunk] of chunks.entries()) {
-        vectors.push({ id: chunk.id, vector: await cached(scopedKey('embedding', scope, version, [EMBEDDING_VERSION, chunk.text]), 3600, () => embed(chunk.text)) });
-        if (i % 10 === 0) await updateProgress(20 + Math.floor(65 * (i + 1) / chunks.length));
+      try {
+        const vectors = [];
+        for (const [i, chunk] of chunks.entries()) {
+          vectors.push({ id: chunk.id, vector: await cached(scopedKey('embedding', scope, version, [EMBEDDING_VERSION, chunk.text]), 3600, () => embed(chunk.text)) });
+          if (i % 10 === 0) await updateProgress(20 + Math.floor(65 * (i + 1) / chunks.length));
+        }
+        await putVectors(scope, documentId, version, vectors);
+        mode = 'hybrid';
+      } catch {
+        console.warn('[RAG] Dense indexing unavailable. The document will use BM25.');
       }
-      await putVectors(scope, documentId, version, vectors);
-      mode = 'hybrid';
     }
     await KnowledgeDocument.updateOne({ ...key, status: 'indexing' }, {
       status: 'ready', chunks, chunkCount: chunks.length, mode, progress: 100,
