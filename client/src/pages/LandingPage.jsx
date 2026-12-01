@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, BookOpen, BrainCircuit, FileText, Sparkles } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useMotionEffects } from '../hooks/useMotionEffects'
+import { useTheme } from '../context/ThemeContext'
 import PillNav from '../components/react-bits/PillNav/PillNav'
 import RotatingText from '../components/react-bits/RotatingText/RotatingText'
 import GradientText from '../components/react-bits/GradientText/GradientText'
@@ -12,6 +14,7 @@ import './landing.css'
 const StaggeredMenu = lazy(() => import('../components/react-bits/StaggeredMenu/StaggeredMenu'))
 const LandingSections = lazy(() => import('./LandingSections'))
 const TextType = lazy(() => import('../components/react-bits/TextType/TextType'))
+const CrystalizedBall = lazy(() => import('../components/react-bits/CrystalizedBall/CrystalizedBall'))
 const capabilities = ['Build a course', 'Ask your AI tutor', 'Learn from your notes', 'Practice and review']
 const examples = ['System design fundamentals', 'React hooks', 'How neural networks learn']
 const links = [{ label: 'Home', href: '#top' }, { label: 'Features', href: '#features' }, { label: 'My Courses', href: '/courses' }, { label: 'Dashboard', href: '/dashboard' }]
@@ -46,6 +49,8 @@ function DeferredSections({ onBegin }) {
 
 export default function LandingPage() {
   const { safeLogin } = useAuth()
+  const { theme } = useTheme()
+  const reducedMotion = useReducedMotion()
   const effects = useMotionEffects()
   const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, () => false)
   const [topic, setTopic] = useState('')
@@ -89,7 +94,12 @@ export default function LandingPage() {
           </div>
         </div>
         <figure className="hero-figure">
-          <img src="/classroom-hero-768.webp" srcSet="/classroom-hero-480.webp 480w, /classroom-hero-768.webp 768w, /classroom-hero-1120.webp 1120w" sizes="(max-width: 700px) 92vw, (max-width: 1600px) 44vw, 650px" width="1120" height="840" fetchPriority="high" alt="" />
+          <div className="hero-ball" aria-hidden="true">
+            {!reducedMotion && <Suspense fallback={null}>
+              <CrystalizedBall preset="ember" color="#FF6B00" theme={theme} size={0.73}
+                particleCount={mobile ? 2200 : 5600} fill={0.48} interactive={effects} intro={false} />
+            </Suspense>}
+          </div>
           <figcaption><span className="hero-figure-icon"><BookOpen size={21} aria-hidden="true" /></span><span><strong>From curiosity to curriculum</strong><small>Courses · tutoring · source citations</small></span></figcaption>
         </figure>
       </section>

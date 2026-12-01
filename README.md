@@ -34,12 +34,12 @@ The Vite application uses a public landing route, a collapsible workspace shell,
 
 | Area | Official JavaScript/CSS components |
 | --- | --- |
-| Landing navigation and hero | Pill Nav, Staggered Menu, Gradient Text, Rotating Text, Text Type, Border Glow |
+| Landing navigation and hero | Pill Nav, Staggered Menu, Gradient Text, Rotating Text, Text Type, Border Glow, Crystalized Ball |
 | Features and onboarding | Magic Bento, Stepper, Logo Loop, Animated Content, Blur Text, Glare Hover, Magnet |
 | Workspace and library | Spotlight Card, Fade Content, Count Up, Animated List |
 | Generation and tutor | Star Border, Shiny Text, Decrypted Text, plus shared Border Glow and Animated List |
 
-Twenty components are vendored with their [upstream license and attribution](client/src/components/react-bits/README.md). Decorative effects have reduced-motion and touch fallbacks. Responsive hero artwork, self-hosted Inter, lazy lesson highlighting, tutor Markdown, and PDF export keep optional resources off the main reading path.
+Twenty-one components are vendored with their [upstream license and attribution](client/src/components/react-bits/README.md). The landing ball loads on demand and has a static fallback for reduced motion and unavailable WebGL. Self-hosted Inter, lazy lesson highlighting, tutor Markdown, and PDF export keep optional resources off the main reading path.
 
 See [frontend verification](docs/FRONTEND_REDESIGN.md) for browser checks and measured audit scores.
 
