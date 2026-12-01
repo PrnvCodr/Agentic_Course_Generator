@@ -1,0 +1,63 @@
+name: text-to-learn
+x-backend: &backend
+  build: ./server
+  env_file:
+    - path: ./server/.env
+      required: false
+  depends_on:
+    mongo:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    qdrant:
+      condition: service_started
+
+x-backend-env: &backend-env
+  MONGO_URI: mongodb://mongo:27017/text-to-learn
+  REDIS_URL: redis://redis:6379
+  QDRANT_URL: http://qdrant:6333
+  EMBEDDING_MODE: local
+  EMBEDDING_CACHE_DIR: /app/models-cache
+  QUEUE_ENABLED: '1'
+  WORKER_IN_API: '0'
+
+services:
+  api:
+    <<: *backend
+    ports: ['127.0.0.1:5000:5000']
+    environment: *backend-env
+    volumes: [model-cache:/app/models-cache]
+  worker:
+    <<: *backend
+    command: ['npm', 'run', 'worker']
+    environment: *backend-env
+    volumes: [model-cache:/app/models-cache]
+  mongo:
+    image: mongo:8.0
+    volumes: [mongo-data:/data/db]
+    ports: ['127.0.0.1:27017:27017']
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, 'db.adminCommand({ping:1}).ok']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  redis:
+    image: redis:7.4-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes: [redis-data:/data]
+    ports: ['127.0.0.1:6379:6379']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    volumes: [qdrant-data:/qdrant/storage]
+    ports: ['127.0.0.1:6333:6333']
+
+volumes:
+  mongo-data:
+  redis-data:
+  qdrant-data:
+  model-cache:

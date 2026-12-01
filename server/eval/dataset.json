@@ -1,0 +1,20 @@
+{
+  "documents": [
+    { "id": "queue", "text": "A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head." },
+    { "id": "stack", "text": "A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item." },
+    { "id": "retry", "text": "Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded." },
+    { "id": "idempotency", "text": "An idempotency key identifies a logical operation. A repeated request with the same key returns the original result without repeating the write." },
+    { "id": "cache", "text": "A cache time to live limits how long a saved result is eligible for reuse. A versioned key can stop reuse after the underlying content changes." },
+    { "id": "overload", "text": "Backpressure slows producers when the consumer cannot keep pace. A bounded buffer limits memory growth during spikes." }
+  ],
+  "questions": [
+    { "text": "In a FIFO queue, which item is served first?", "relevant": ["queue"], "rewrite": "FIFO oldest waiting item queue" },
+    { "text": "What does a LIFO stack remove first?", "relevant": ["stack"], "rewrite": "LIFO stack most recently added item" },
+    { "text": "How can a system recover from failure without writing twice?", "relevant": ["retry", "idempotency"], "rewrite": "retry exponential backoff idempotency key repeated write" },
+    { "text": "What prevents stale lookup results from lingering forever?", "relevant": ["cache"], "rewrite": "cache time to live saved result expire" },
+    { "text": "How do teams keep a fast sender from overwhelming a slow worker?", "relevant": ["overload"], "rewrite": "backpressure producers consumers bounded buffer" },
+    { "text": "How do FIFO queues and LIFO stacks differ?", "relevant": ["queue", "stack"], "rewrite": "FIFO queue oldest LIFO stack recently added" },
+    { "text": "Who wrote the C programming language in 1972?", "relevant": [], "rewrite": "C programming language author 1972" },
+    { "text": "What currency is used in Iceland?", "relevant": [], "rewrite": "Iceland currency money" }
+  ]
+}

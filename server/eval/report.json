@@ -1,0 +1,812 @@
+{
+  "evaluation": "deterministic mock generator and real MiniLM",
+  "embeddingVersion": "minilm-l6-v2-q8-384-v1",
+  "questions": 8,
+  "k": 3,
+  "indexingMs": 2226.672833,
+  "summary": [
+    {
+      "mode": "direct",
+      "recallAtK": 0,
+      "precisionAtK": 0,
+      "mrr": 0,
+      "citationCorrectness": null,
+      "groundednessProxy": 0,
+      "meanLatencyMs": 0.055,
+      "tokens": 0
+    },
+    {
+      "mode": "dense",
+      "recallAtK": 1,
+      "precisionAtK": 0.333,
+      "mrr": 0.889,
+      "citationCorrectness": 0.5,
+      "groundednessProxy": 0.679,
+      "meanLatencyMs": 0.916,
+      "tokens": 0
+    },
+    {
+      "mode": "hybrid",
+      "recallAtK": 1,
+      "precisionAtK": 0.333,
+      "mrr": 1,
+      "citationCorrectness": 0.5,
+      "groundednessProxy": 0.679,
+      "meanLatencyMs": 0.926,
+      "tokens": 0
+    },
+    {
+      "mode": "corrective",
+      "recallAtK": 1,
+      "precisionAtK": 0.333,
+      "mrr": 1,
+      "citationCorrectness": 0.528,
+      "groundednessProxy": 0.702,
+      "meanLatencyMs": 0.779,
+      "tokens": 0
+    }
+  ],
+  "rows": [
+    {
+      "mode": "direct",
+      "question": "In a FIFO queue, which item is served first?",
+      "expected": [
+        "queue"
+      ],
+      "returned": [],
+      "corrected": false,
+      "recall": 0,
+      "precision": 0,
+      "reciprocalRank": 0,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.37,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "direct",
+      "question": "What does a LIFO stack remove first?",
+      "expected": [
+        "stack"
+      ],
+      "returned": [],
+      "corrected": false,
+      "recall": 0,
+      "precision": 0,
+      "reciprocalRank": 0,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.01,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "direct",
+      "question": "How can a system recover from failure without writing twice?",
+      "expected": [
+        "retry",
+        "idempotency"
+      ],
+      "returned": [],
+      "corrected": false,
+      "recall": 0,
+      "precision": 0,
+      "reciprocalRank": 0,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.01,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "direct",
+      "question": "What prevents stale lookup results from lingering forever?",
+      "expected": [
+        "cache"
+      ],
+      "returned": [],
+      "corrected": false,
+      "recall": 0,
+      "precision": 0,
+      "reciprocalRank": 0,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.01,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "direct",
+      "question": "How do teams keep a fast sender from overwhelming a slow worker?",
+      "expected": [
+        "overload"
+      ],
+      "returned": [],
+      "corrected": false,
+      "recall": 0,
+      "precision": 0,
+      "reciprocalRank": 0,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.01,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "direct",
+      "question": "How do FIFO queues and LIFO stacks differ?",
+      "expected": [
+        "queue",
+        "stack"
+      ],
+      "returned": [],
+      "corrected": false,
+      "recall": 0,
+      "precision": 0,
+      "reciprocalRank": 0,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.01,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "direct",
+      "question": "Who wrote the C programming language in 1972?",
+      "expected": [],
+      "returned": [],
+      "corrected": false,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.01,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "direct",
+      "question": "What currency is used in Iceland?",
+      "expected": [],
+      "returned": [],
+      "corrected": false,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 0,
+      "abstained": false,
+      "answer": "The answer depends on the underlying scheduling or storage policy.",
+      "latencyMs": 0.01,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "In a FIFO queue, which item is served first?",
+      "expected": [
+        "queue"
+      ],
+      "returned": [
+        "queue",
+        "stack"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.5,
+      "groundedness": 0.5862068965517241,
+      "abstained": false,
+      "answer": "A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item.",
+      "latencyMs": 1.21,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "What does a LIFO stack remove first?",
+      "expected": [
+        "stack"
+      ],
+      "returned": [
+        "stack",
+        "queue"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.5,
+      "groundedness": 0.6206896551724138,
+      "abstained": false,
+      "answer": "A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item. A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head.",
+      "latencyMs": 0.87,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "How can a system recover from failure without writing twice?",
+      "expected": [
+        "retry",
+        "idempotency"
+      ],
+      "returned": [
+        "retry",
+        "idempotency",
+        "cache"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.6666666666666666,
+      "groundedness": 0.7021276595744681,
+      "abstained": false,
+      "answer": "Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded. An idempotency key identifies a logical operation. A repeated request with the same key returns the original result without repeating the write. A cache time to live limits how long a saved result is eligible for reuse. A versioned key can stop reuse after the underlying content changes.",
+      "latencyMs": 1.11,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "What prevents stale lookup results from lingering forever?",
+      "expected": [
+        "cache"
+      ],
+      "returned": [
+        "cache",
+        "retry",
+        "idempotency"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.3333333333333333,
+      "groundedness": 0.44680851063829785,
+      "abstained": false,
+      "answer": "A cache time to live limits how long a saved result is eligible for reuse. A versioned key can stop reuse after the underlying content changes. Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded. An idempotency key identifies a logical operation. A repeated request with the same key returns the original result without repeating the write.",
+      "latencyMs": 0.85,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "How do teams keep a fast sender from overwhelming a slow worker?",
+      "expected": [
+        "overload"
+      ],
+      "returned": [
+        "retry",
+        "queue",
+        "overload"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 0.3333333333333333,
+      "citationCorrectness": 0.3333333333333333,
+      "groundedness": 0.38095238095238093,
+      "abstained": false,
+      "answer": "Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded. A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. Backpressure slows producers when the consumer cannot keep pace. A bounded buffer limits memory growth during spikes.",
+      "latencyMs": 1.07,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "How do FIFO queues and LIFO stacks differ?",
+      "expected": [
+        "queue",
+        "stack"
+      ],
+      "returned": [
+        "queue",
+        "stack",
+        "overload"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.6666666666666666,
+      "groundedness": 0.6976744186046512,
+      "abstained": false,
+      "answer": "A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item. Backpressure slows producers when the consumer cannot keep pace. A bounded buffer limits memory growth during spikes.",
+      "latencyMs": 0.86,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "Who wrote the C programming language in 1972?",
+      "expected": [],
+      "returned": [],
+      "corrected": false,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 1,
+      "abstained": true,
+      "answer": "",
+      "latencyMs": 0.71,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "dense",
+      "question": "What currency is used in Iceland?",
+      "expected": [],
+      "returned": [],
+      "corrected": false,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 1,
+      "abstained": true,
+      "answer": "",
+      "latencyMs": 0.65,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "In a FIFO queue, which item is served first?",
+      "expected": [
+        "queue"
+      ],
+      "returned": [
+        "queue",
+        "stack"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.5,
+      "groundedness": 0.5862068965517241,
+      "abstained": false,
+      "answer": "A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item.",
+      "latencyMs": 1.05,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "What does a LIFO stack remove first?",
+      "expected": [
+        "stack"
+      ],
+      "returned": [
+        "stack",
+        "queue"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.5,
+      "groundedness": 0.6206896551724138,
+      "abstained": false,
+      "answer": "A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item. A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head.",
+      "latencyMs": 0.78,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "How can a system recover from failure without writing twice?",
+      "expected": [
+        "retry",
+        "idempotency"
+      ],
+      "returned": [
+        "idempotency",
+        "retry",
+        "cache"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.6666666666666666,
+      "groundedness": 0.7021276595744681,
+      "abstained": false,
+      "answer": "An idempotency key identifies a logical operation. A repeated request with the same key returns the original result without repeating the write. Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded. A cache time to live limits how long a saved result is eligible for reuse. A versioned key can stop reuse after the underlying content changes.",
+      "latencyMs": 0.8,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "What prevents stale lookup results from lingering forever?",
+      "expected": [
+        "cache"
+      ],
+      "returned": [
+        "cache",
+        "retry",
+        "idempotency"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.3333333333333333,
+      "groundedness": 0.44680851063829785,
+      "abstained": false,
+      "answer": "A cache time to live limits how long a saved result is eligible for reuse. A versioned key can stop reuse after the underlying content changes. Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded. An idempotency key identifies a logical operation. A repeated request with the same key returns the original result without repeating the write.",
+      "latencyMs": 0.78,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "How do teams keep a fast sender from overwhelming a slow worker?",
+      "expected": [
+        "overload"
+      ],
+      "returned": [
+        "overload",
+        "retry",
+        "queue"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.3333333333333333,
+      "groundedness": 0.38095238095238093,
+      "abstained": false,
+      "answer": "Backpressure slows producers when the consumer cannot keep pace. A bounded buffer limits memory growth during spikes. Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded. A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head.",
+      "latencyMs": 0.9,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "How do FIFO queues and LIFO stacks differ?",
+      "expected": [
+        "queue",
+        "stack"
+      ],
+      "returned": [
+        "queue",
+        "stack",
+        "overload"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.6666666666666666,
+      "groundedness": 0.6976744186046512,
+      "abstained": false,
+      "answer": "A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item. Backpressure slows producers when the consumer cannot keep pace. A bounded buffer limits memory growth during spikes.",
+      "latencyMs": 1.72,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "Who wrote the C programming language in 1972?",
+      "expected": [],
+      "returned": [],
+      "corrected": false,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 1,
+      "abstained": true,
+      "answer": "",
+      "latencyMs": 0.75,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "hybrid",
+      "question": "What currency is used in Iceland?",
+      "expected": [],
+      "returned": [],
+      "corrected": false,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 1,
+      "abstained": true,
+      "answer": "",
+      "latencyMs": 0.63,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "In a FIFO queue, which item is served first?",
+      "expected": [
+        "queue"
+      ],
+      "returned": [
+        "queue",
+        "stack"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.5,
+      "groundedness": 0.5862068965517241,
+      "abstained": false,
+      "answer": "A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item.",
+      "latencyMs": 0.85,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "What does a LIFO stack remove first?",
+      "expected": [
+        "stack"
+      ],
+      "returned": [
+        "stack",
+        "queue"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.5,
+      "groundedness": 0.6206896551724138,
+      "abstained": false,
+      "answer": "A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item. A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head.",
+      "latencyMs": 0.73,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "How can a system recover from failure without writing twice?",
+      "expected": [
+        "retry",
+        "idempotency"
+      ],
+      "returned": [
+        "idempotency",
+        "retry",
+        "cache"
+      ],
+      "corrected": true,
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.6666666666666666,
+      "groundedness": 0.7021276595744681,
+      "abstained": false,
+      "answer": "An idempotency key identifies a logical operation. A repeated request with the same key returns the original result without repeating the write. Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded. A cache time to live limits how long a saved result is eligible for reuse. A versioned key can stop reuse after the underlying content changes.",
+      "latencyMs": 0.88,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "What prevents stale lookup results from lingering forever?",
+      "expected": [
+        "cache"
+      ],
+      "returned": [
+        "cache",
+        "idempotency"
+      ],
+      "corrected": true,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.5,
+      "groundedness": 0.625,
+      "abstained": false,
+      "answer": "A cache time to live limits how long a saved result is eligible for reuse. A versioned key can stop reuse after the underlying content changes. An idempotency key identifies a logical operation. A repeated request with the same key returns the original result without repeating the write.",
+      "latencyMs": 0.76,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "How do teams keep a fast sender from overwhelming a slow worker?",
+      "expected": [
+        "overload"
+      ],
+      "returned": [
+        "overload",
+        "queue",
+        "retry"
+      ],
+      "corrected": true,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.3333333333333333,
+      "groundedness": 0.38095238095238093,
+      "abstained": false,
+      "answer": "Backpressure slows producers when the consumer cannot keep pace. A bounded buffer limits memory growth during spikes. A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. Exponential backoff increases the delay after each failed attempt. A fixed maximum number of retries keeps recovery bounded.",
+      "latencyMs": 0.88,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "How do FIFO queues and LIFO stacks differ?",
+      "expected": [
+        "queue",
+        "stack"
+      ],
+      "returned": [
+        "queue",
+        "stack",
+        "overload"
+      ],
+      "corrected": false,
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "reciprocalRank": 1,
+      "citationCorrectness": 0.6666666666666666,
+      "groundedness": 0.6976744186046512,
+      "abstained": false,
+      "answer": "A FIFO queue serves the oldest waiting item first. Producers enqueue at the tail and consumers dequeue from the head. A LIFO stack removes the most recently added item first. Push adds an item to the top, and pop removes the top item. Backpressure slows producers when the consumer cannot keep pace. A bounded buffer limits memory growth during spikes.",
+      "latencyMs": 0.79,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "Who wrote the C programming language in 1972?",
+      "expected": [],
+      "returned": [],
+      "corrected": true,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 1,
+      "abstained": true,
+      "answer": "",
+      "latencyMs": 0.68,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    },
+    {
+      "mode": "corrective",
+      "question": "What currency is used in Iceland?",
+      "expected": [],
+      "returned": [],
+      "corrected": true,
+      "recall": null,
+      "precision": 0,
+      "reciprocalRank": null,
+      "citationCorrectness": null,
+      "groundedness": 1,
+      "abstained": true,
+      "answer": "",
+      "latencyMs": 0.66,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "estimated": false
+      }
+    }
+  ]
+}

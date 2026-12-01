@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: text-to-learn-agentic-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev --legacy-peer-deps
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22.22.0"
+      - key: NODE_ENV
+        value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=256
+      - key: MONGO_URI
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: AICREDITS_API_KEY
+        sync: false
+      - key: AUTH0_ISSUER_BASE_URL
+        sync: false
+      - key: AUTH0_AUDIENCE
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: EMBEDDING_MODE
+        value: lexical
+      - key: EMBEDDING_CACHE_DIR
+        value: /tmp/ttl-models
+      - key: QUEUE_ENABLED
+        value: "0"
+      - key: WORKER_IN_API
+        value: "0"
