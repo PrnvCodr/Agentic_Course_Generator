@@ -16,15 +16,14 @@ Open `/demo` to explore a built-in sample course. The demo runs in the browser, 
 
 ## Frontend design
 
-The Vite application uses a public landing route with a CSS-lit grid and an interactive topic prompt, a collapsible workspace shell, and lazy-loaded pages. Shared controls and layout styles live in `client/src/components/ui` and `client/src/styles`. The existing Auth0 configuration, Render API and local demo remain the data sources. The library API exposes existing lesson references so course cards and dashboard progress can use accurate totals.
+The Vite application uses a public landing route, a collapsible workspace shell, and lazy-loaded pages. Shared controls and layout styles live in `client/src/components/ui` and `client/src/styles`. The existing Auth0 configuration, Render API and local demo remain the data sources. The library API exposes existing lesson references so course cards and dashboard progress can use accurate totals.
 
 ![Redesigned landing page](docs/screenshots/landing-after.jpg)
 
 <details>
-<summary>Previous landing, mobile landing, dashboard, reader, and mobile tutor</summary>
+<summary>Before and after, dashboard, reader, and mobile tutor</summary>
 
 ![Previous landing page](docs/screenshots/landing-before.jpg)
-![Refreshed mobile landing page](docs/screenshots/landing-mobile-after.jpg)
 ![Redesigned dashboard showing browser demo data](docs/screenshots/dashboard-after.jpg)
 ![Redesigned sample lesson reader](docs/screenshots/reader-after.jpg)
 ![Redesigned mobile tutor in demo mode](docs/screenshots/tutor-mobile-after.jpg)

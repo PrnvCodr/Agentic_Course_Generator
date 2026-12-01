@@ -6,18 +6,17 @@ body::before {opacity:.55;}
 .workspace-shell {--rail-size:235px;display:grid;grid-template-columns:var(--rail-size) minmax(0,1fr);align-items:start;}
 .workspace-shell:has(.is-compact) {--rail-size:76px;}
 .workspace-nav {position:sticky;top:0;z-index:30;min-width:0;}
-.workspace-rail {height:100dvh;overflow-y:auto;scrollbar-gutter:stable;padding:24px 14px 16px;display:flex;flex-direction:column;gap:9px;background:var(--bg-surface);border-right:1px solid var(--pane-stroke);}
+.workspace-rail {height:100dvh;padding:24px 14px 16px;display:flex;flex-direction:column;gap:9px;background:var(--bg-surface);border-right:1px solid var(--pane-stroke);}
 .workspace-topbar,.rail-backdrop {display:none;}
 .rail-brand {margin:0 7px 26px; min-height:43px;}
-.rail-links,.rail-bottom {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;}
+.rail-links,.rail-bottom {display:grid;gap:5px;}
 .rail-bottom {margin-top:auto;}
-.rail-link {width:100%;min-width:0;min-height:44px;padding:9px 12px;border:0;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;color:var(--text-secondary);font-size:.91rem;font-weight:630;background:transparent;white-space:nowrap;}
+.rail-link {width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:10px;display:flex;align-items:center;gap:10px;text-align:left;color:var(--text-secondary);font-size:.91rem;font-weight:630;background:transparent;white-space:nowrap;}
 .rail-link svg {flex:none}
-.rail-link span {min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .rail-link:hover,.rail-link[aria-current='page'] {background:var(--bg-elevated);color:var(--text-primary);}
 .rail-link[aria-current='page'] svg {color:var(--accent-ink);}
 .rail-profile {display:flex;align-items:center;gap:8px;border-top:1px solid var(--pane-stroke);padding:12px 1px 0;margin-top:6px;}
-.rail-profile-text {min-width:0;flex:1 1 0;}
+.rail-profile>div {min-width:0;flex:1;}
 .rail-profile strong,.rail-profile small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;line-height:1.4;}
 .rail-profile small {color:var(--text-secondary);font-size:.75rem;}
 .profile-initial {width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;font-weight:750;background:var(--accent-subtle);color:var(--accent-ink);}
@@ -255,42 +254,3 @@ body, h1, h2, h3, h4, h5, h6 {font-family:'Inter Variable', 'Inter', system-ui, 
 .eyebrow { color: var(--text-accent); display:flex; align-items:center; gap:8px; font-size: .82rem; font-weight: 740; letter-spacing: .12em; text-transform: uppercase; }
 .animated-list {--al-accent:var(--accent-ink);}
 .animated-list .animated-list__item {background:var(--bg-card);color:var(--text-primary);border-color:var(--pane-stroke);}
-
-.workspace-shell {
-  --workspace-halo: color-mix(in srgb,var(--brand-start) 13%, transparent);
-  --workspace-edge: color-mix(in srgb,var(--brand-start) 29%, var(--pane-stroke));
-  background: radial-gradient(ellipse 850px 460px at 87% 0, var(--workspace-halo), transparent 80%);
-}
-.workspace-shell .workspace-rail {
-  background: linear-gradient(160deg,var(--workspace-halo),transparent 30%),var(--bg-surface);
-}
-.workspace-shell .rail-link[aria-current='page'] {
-  background: linear-gradient(100deg,var(--workspace-halo),transparent),var(--bg-elevated);
-  box-shadow: inset 2px 0 var(--brand-start);
-}
-.workspace-shell .workspace-heading > div:first-child { min-width: 0; }
-.workspace-shell .workspace-heading h1 { text-wrap: balance; overflow-wrap: anywhere; }
-.workspace-shell .workspace-heading .eyebrow,
-.reader-heading .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border: 1px solid var(--workspace-edge);
-  border-radius: 100px;
-  background: var(--workspace-halo);
-}
-.workspace-shell :is(.dash-next,.studio-aside,.course-overview) {
-  background: radial-gradient(ellipse 95% 110% at 100% 0%,var(--workspace-halo),transparent),var(--bg-card);
-  border-color: var(--workspace-edge);
-  box-shadow: var(--shadow-sm);
-}
-.workspace-shell :is(.metric-card,.portfolio-card,.reader-objectives,.reader-controls,.knowledge-panel) {
-  background: linear-gradient(155deg,var(--workspace-halo),transparent 46%),var(--bg-card);
-}
-.workspace-shell :is(.panel-icon,.icon-button) { box-shadow: inset 0 1px color-mix(in srgb,var(--text-primary) 8%,transparent); }
-.workspace-shell .portfolio-card { transition: border-color .2s ease, box-shadow .2s ease; }
-.workspace-shell .portfolio-card:focus-within { border-color: var(--workspace-edge); box-shadow: var(--shadow-md); }
-@media (hover:hover) {
-  .workspace-shell .portfolio-card:hover { border-color: var(--workspace-edge); box-shadow: var(--shadow-md); }
-}
