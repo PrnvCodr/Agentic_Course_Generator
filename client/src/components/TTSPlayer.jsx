@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { translateToHinglish } from '../utils/api'
 
 export default function TTSPlayer({ content = [] }) {
@@ -6,12 +6,28 @@ export default function TTSPlayer({ content = [] }) {
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState(null)
 
+  const active = useRef(false)
+  const utteranceRef = useRef(null)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+      if (utteranceRef.current) {
+        utteranceRef.current.onend = null
+        utteranceRef.current.onerror = null
+        window.speechSynthesis?.cancel()
+        utteranceRef.current = null
+      }
+    }
+  }, [])
+
   const extractText = () =>
     content.filter(b => b.type === 'paragraph' || b.type === 'heading')
       .map(b => b.text).join('. ').substring(0, 1500)
 
   const handlePlay = async () => {
     if (playing) {
+      utteranceRef.current = null
       window.speechSynthesis.cancel()
       setPlaying(false)
       return
@@ -19,17 +35,20 @@ export default function TTSPlayer({ content = [] }) {
     setLoading(true)
     setError(null)
     try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) throw new Error('Speech playback is unavailable in this browser.')
       const text = extractText()
       const res = await translateToHinglish(text)
+      if (!active.current) return
       const hinglishText = res.data.hinglishText
       const utterance = new SpeechSynthesisUtterance(hinglishText)
       utterance.lang = 'hi-IN'
       utterance.rate = 0.9
-      utterance.onend = () => setPlaying(false)
-      utterance.onerror = () => { setPlaying(false); setError('Speech synthesis failed') }
+      utterance.onend = () => { utteranceRef.current = null; setPlaying(false) }
+      utterance.onerror = (event) => { utteranceRef.current = null; setPlaying(false); if (event.error === 'interrupted' || event.error === 'canceled') return; setError('Speech synthesis failed') }
       const voices = window.speechSynthesis.getVoices()
       const hindiVoice = voices.find(v => v.lang.startsWith('hi'))
       if (hindiVoice) utterance.voice = hindiVoice
+      utteranceRef.current = utterance
       window.speechSynthesis.speak(utterance)
       setPlaying(true)
     } catch (err) {

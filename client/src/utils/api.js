@@ -40,8 +40,8 @@ api.interceptors.response.use(
 
 // ── API Helpers ──
 
-export const generateCourse = (topic) =>
-  isDemo ? Promise.resolve({ data: { course: demoCourse(topic) } }) : api.post('/api/generate-course', { topic })
+export const generateCourse = (topic, signal) =>
+  isDemo ? Promise.resolve({ data: { course: demoCourse(topic) } }) : api.post('/api/generate-course', { topic }, { signal })
 
 export const generateLesson = (courseTitle, moduleTitle, lessonTitle, courseId, lessonId) =>
   isDemo ? Promise.resolve({ data: { lesson: demoLesson(lessonTitle) } }) : api.post('/api/generate-lesson', { courseTitle, moduleTitle, lessonTitle, courseId, lessonId })
@@ -127,13 +127,13 @@ export async function streamTutor(input, signal, event) {
   return result
 }
 
-export const createWorkspace = (topic) => api.post('/api/courses/workspaces', { topic })
+export const createWorkspace = (topic, signal) => api.post('/api/courses/workspaces', { topic }, { signal })
 const docsPath = (courseId) => `/api/courses/${courseId}/documents`
 export const getDocuments = (courseId, signal) => api.get(docsPath(courseId), { signal })
-export const uploadDocument = (courseId, file, signal) => {
+export const uploadDocument = (courseId, file, signal, onUploadProgress) => {
   const data = new FormData()
   data.append('file', file)
-  return api.post(docsPath(courseId), data, { signal, headers: { 'Content-Type': undefined }, timeout: 120000 })
+  return api.post(docsPath(courseId), data, { signal, onUploadProgress, headers: { 'Content-Type': undefined }, timeout: 120000 })
 }
 export const reindexDocument = (courseId, id) => api.post(`${docsPath(courseId)}/${id}/reindex`, undefined, { timeout: 120000 })
 export const deleteDocument = (courseId, id) => api.delete(`${docsPath(courseId)}/${id}`)

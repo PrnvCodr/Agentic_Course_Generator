@@ -1,8 +1,7 @@
-import { motion } from 'framer-motion'
-import { fadeUp } from '../utils/motion'
+import { lazy, Suspense } from 'react'
 import HeadingBlock from './blocks/HeadingBlock'
 import ParagraphBlock from './blocks/ParagraphBlock'
-import CodeBlock from './blocks/CodeBlock'
+const CodeBlock = lazy(() => import('./blocks/CodeBlock'))
 import VideoBlock from './blocks/VideoBlock'
 import MCQBlock from './blocks/MCQBlock'
 
@@ -22,7 +21,7 @@ export default function LessonRenderer({ content = [], onQuizAnswer }) {
       case 'paragraph':
         return <ParagraphBlock text={block.text} />
       case 'code':
-        return <CodeBlock language={block.language} code={block.text} />
+        return <Suspense fallback={<pre><code>{block.text}</code></pre>}><CodeBlock language={block.language} code={block.text} /></Suspense>
       case 'video':
         return <VideoBlock query={block.query || block.url} />
       case 'mcq':
@@ -35,9 +34,9 @@ export default function LessonRenderer({ content = [], onQuizAnswer }) {
   return (
     <div className="lesson-renderer">
       {content.map((block, i) => (
-        <motion.div key={i} variants={fadeUp} initial="initial" whileInView="animate" viewport={{ once: true, amount: 0.15 }}>
+        <div key={i}>
           {renderBlock(block, i)}
-        </motion.div>
+        </div>
       ))}
 
       <style>{`

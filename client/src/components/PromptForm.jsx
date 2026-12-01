@@ -1,135 +1,32 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { useId, useState } from 'react'
+import { FileUp, Sparkles } from 'lucide-react'
+import BorderGlow from './react-bits/BorderGlow/BorderGlow'
+import StarBorder from './react-bits/StarBorder/StarBorder'
+import ShinyText from './react-bits/ShinyText/ShinyText'
+import { useMotionEffects } from '../hooks/useMotionEffects'
 
-const EXAMPLE_PROMPTS = [
-  'Introduction to Machine Learning',
-  'JavaScript Promises and Async/Await',
-  'Basics of Copyright Law',
-  'Docker and Containerization',
-  'React Hooks Deep Dive',
-]
+const examples = ['React hooks', 'System design fundamentals', 'SQL for data analysis']
 
-export default function PromptForm({ onGenerate, loading }) {
-  const [topic, setTopic] = useState('')
+export default function PromptForm({ onGenerate, onWorkspace, onCancel, loading, initialTopic = '' }) {
+  const id = useId()
+  const [topic, setTopic] = useState(initialTopic)
+  const effects = useMotionEffects()
+  const valid = topic.trim().length >= 3
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (topic.trim().length >= 3) onGenerate(topic.trim())
-  }
-
-  return (
-    <div className="prompt-form-wrapper">
-      <form className="prompt-form" onSubmit={handleSubmit}>
-        <div className="prompt-textarea-wrap">
-          <span className="prompt-star">✦</span>
-          <textarea
-            id="topic-input"
-            className="input-field prompt-textarea"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Enter any learning topic... e.g. 'Introduction to Machine Learning'"
-            rows={3}
-            disabled={loading}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(e) }
-            }}
-          />
-        </div>
-
-        <div className="prompt-actions">
-          <div className="prompt-hint text-sm text-muted">
-            Press <kbd className="kbd">Enter</kbd> or click Generate
-          </div>
-          <motion.button
-            type="submit"
-            id="generate-btn"
-            className="btn btn-primary btn-lg"
-            disabled={loading || topic.trim().length < 3}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-          >
-            {loading ? (
-              <><span className="spinner-inline" /> Generating...</>
-            ) : (
-              'Generate Course'
-            )}
-          </motion.button>
-        </div>
-      </form>
-
-      <div className="example-prompts">
-        <span className="text-xs text-muted" style={{ marginRight: 8 }}>Try:</span>
-        {EXAMPLE_PROMPTS.map((p) => (
-          <motion.button key={p} className="example-chip" onClick={() => setTopic(p)} disabled={loading} whileHover={{ y: -2, scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-            {p}
-          </motion.button>
-        ))}
+  return <BorderGlow className="generator-frame" backgroundColor="var(--bg-card)" borderRadius={21} colors={['#FF6B00', '#C5F500', '#D94F00']} glowColor="25 100 65" fillOpacity={0.12}>
+    <form className="generator-form" onSubmit={(event) => { event.preventDefault(); if (valid && !loading) onGenerate(topic.trim()) }}>
+      <label htmlFor={id}>Course topic</label>
+      <textarea id={id} value={topic} onChange={(event) => setTopic(event.target.value)} rows={3} minLength={3} maxLength={200} placeholder="What would you like to understand?" required disabled={loading} />
+      <div className="field-meta"><span>Use a focused topic for a clearer curriculum.</span><span>{topic.length}/200</span></div>
+      <div className="heading-actions">
+        {effects
+          ? <StarBorder type="submit" className="generator-submit" disabled={loading || !valid} color="#C5F500" backgroundColor="#C5F500" textColor="#0A0A08" radius={10}><Sparkles size={17} aria-hidden="true" />{loading ? 'Working…' : 'Generate course'}</StarBorder>
+          : <button type="submit" className="btn btn-primary" disabled={loading || !valid}><Sparkles size={17} aria-hidden="true" />{loading ? 'Working…' : 'Generate course'}</button>}
+        {onWorkspace && <button type="button" className="btn btn-secondary" disabled={loading || !valid} onClick={() => onWorkspace(topic.trim())}><FileUp size={17} aria-hidden="true" />Build from documents</button>}
+        {loading && onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel request</button>}
       </div>
-
-      <style>{`
-        .prompt-form-wrapper { display: flex; flex-direction: column; gap: var(--space-md); width: 100%; }
-        .prompt-form {
-          background: var(--bg-glass);
-          border: 1px solid var(--border-normal);
-          border-radius: var(--radius-xl);
-          padding: var(--space-lg);
-          backdrop-filter: blur(16px);
-          display: flex; flex-direction: column; gap: var(--space-md);
-          transition: border-color var(--transition-fast);
-        }
-        .prompt-form:focus-within {
-          border-color: var(--border-accent);
-          box-shadow: 0 0 0 3px rgba(247, 37, 133, 0.1);
-        }
-        .prompt-textarea-wrap { position: relative; display: flex; align-items: flex-start; gap: var(--space-sm); }
-        .prompt-star {
-          margin-top: 14px;
-          font-size: 1rem;
-          background: var(--brand-gradient);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          flex-shrink: 0;
-        }
-        .prompt-textarea {
-          background: transparent !important;
-          border: none !important;
-          box-shadow: none !important;
-          font-size: 1rem;
-          resize: none;
-          min-height: 72px;
-          padding: var(--space-sm) 0;
-        }
-        .prompt-textarea:focus { box-shadow: none !important; }
-        .prompt-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
-        .kbd {
-          display: inline-block;
-          padding: 1px 6px;
-          border: 1px solid var(--border-normal);
-          border-radius: 4px;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 0.7rem;
-          color: var(--text-secondary);
-          background: var(--bg-elevated);
-        }
-        .example-prompts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
-        .example-chip {
-          padding: 4px 12px;
-          background: var(--bg-elevated);
-          border: 1px solid var(--border-subtle);
-          border-radius: var(--radius-full);
-          color: var(--text-secondary);
-          font-size: 0.78rem;
-          cursor: pointer;
-          transition: all var(--transition-fast);
-          font-family: 'Inter', sans-serif;
-        }
-        .example-chip:hover:not(:disabled) {
-          border-color: rgba(247,37,133,0.4);
-          color: #ff85c2;
-          background: rgba(247,37,133,0.07);
-        }
-        .example-chip:disabled { opacity: 0.5; cursor: not-allowed; }
-      `}</style>
-    </div>
-  )
+      {loading && <p role="status">{effects ? <ShinyText text="Preparing your course…" color="#E8DCC8" shineColor="#C5F500" speed={2.5} /> : 'Preparing your course…'}</p>}
+      <div className="prompt-suggestions"><span>Try a topic</span>{examples.map((example) => <button type="button" key={example} disabled={loading} onClick={() => setTopic(example)}>{example}</button>)}</div>
+    </form>
+  </BorderGlow>
 }

@@ -1,154 +1,69 @@
-import { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { listCourses } from '../utils/library'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { BookOpen, CheckCircle2, ChartNoAxesCombined, CircleHelp, Clock3, Plus } from 'lucide-react'
 import { useAllProgress } from '../hooks/useProgress'
-import { pageVariants, fadeUp, staggerContainer } from '../utils/motion'
-import LoadingSpinner from '../components/LoadingSpinner'
-
-const lessonCount = (course) =>
-  (course.modules || []).reduce((a, m) => a + (m.lessons?.length || 0), 0)
+import { useCourseLibrary } from '../hooks/useCourseLibrary'
+import { useMotionEffects } from '../hooks/useMotionEffects'
+import { useAuth } from '../hooks/useAuth'
+import { getNextLesson } from '../utils/api'
+import { completion, coursePath, resumePath } from '../utils/courseDisplay'
+import { CourseLink, EffectPanel, EmptyPanel, PageHeading, ProgressMeter, SectionReveal, Skeleton } from '../components/ui/WorkspaceUI'
+import CourseCard from '../components/CourseCard'
+import ErrorMessage from '../components/ErrorMessage'
+import CountUp from '../components/react-bits/CountUp/CountUp'
+import AnimatedList from '../components/react-bits/AnimatedList/AnimatedList'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
-  const [courses, setCourses] = useState(null)
+  const { user, isDemo } = useAuth()
+  const { courses, loading, error, retry } = useCourseLibrary()
   const progress = useAllProgress()
+  const effects = useMotionEffects()
+  const [next, setNext] = useState(null)
+  const recent = courses.filter((course) => progress[course._id]?.lastLesson)
+    .sort((first, second) => (progress[second._id]?.lastAccessedAt || '').localeCompare(progress[first._id]?.lastAccessedAt || ''))
+  const current = recent[0] ?? courses.find((course) => !course.draft)
+  const currentId = current?._id
 
   useEffect(() => {
-    listCourses().then(setCourses).catch(() => setCourses([]))
-  }, [])
+    if (!currentId || isDemo) return
+    const abort = new AbortController()
+    getNextLesson(currentId, abort.signal).then(({ data }) => setNext({ courseId: currentId, lesson: data.lesson })).catch(() => {})
+    return () => abort.abort()
+  }, [currentId, isDemo])
 
-  const stats = useMemo(() => {
-    const list = courses || []
-    const perCourse = list.map((c) => {
-      const total = lessonCount(c)
-      const p = progress[c._id] || { completedLessons: [], quizScores: {} }
-      const done = (p.completedLessons || []).length
-      const scores = Object.values(p.quizScores || {})
-      const correct = scores.reduce((a, s) => a + (s.correct || 0), 0)
-      const totalQ = scores.reduce((a, s) => a + (s.total || 0), 0)
-      return { id: c._id, title: c.title, total, done, quizzes: scores.length, correct, totalQ, pct: total ? Math.round((done / total) * 100) : 0 }
-    })
-    const completed = perCourse.reduce((a, c) => a + c.done, 0)
-    const quizzes = perCourse.reduce((a, c) => a + c.quizzes, 0)
-    const correctSum = perCourse.reduce((a, c) => a + c.correct, 0)
-    const totalQSum = perCourse.reduce((a, c) => a + c.totalQ, 0)
-    const accuracy = totalQSum ? Math.round((correctSum / totalQSum) * 100) : 0
-    return { courses: list.length, completed, accuracy, quizzes, perCourse }
-  }, [courses, progress])
+  const courseProgress = courses.map((course) => ({ course, ...completion(course, progress[course._id]) }))
+  const lessons = courseProgress.reduce((total, row) => total + row.completed, 0)
+  const scores = courses.flatMap((course) => Object.values(progress[course._id]?.quizScores ?? {}))
+  const correct = scores.reduce((total, score) => total + score.correct, 0)
+  const questions = scores.reduce((total, score) => total + score.total, 0)
+  const stats = [[BookOpen, 'Saved courses', courses.length], [CheckCircle2, 'Completed lessons', lessons], [CircleHelp, 'Lessons with quiz results', scores.length], [ChartNoAxesCombined, 'Quiz accuracy', questions ? Math.round(correct * 100 / questions) : null, '%']]
+  const recommendation = next?.courseId === currentId ? next?.lesson : null
 
-  if (courses === null) {
-    return <div className="page-container"><LoadingSpinner message="Loading your dashboard..." /></div>
-  }
-
-  const cards = [
-    { label: 'Courses', value: stats.courses, icon: '◫' },
-    { label: 'Lessons Completed', value: stats.completed, icon: '✓' },
-    { label: 'Quizzes Taken', value: stats.quizzes, icon: '◎' },
-    { label: 'Quiz Accuracy', value: `${stats.accuracy}%`, icon: '◆' },
-  ]
-
-  const C = 2 * Math.PI * 52
-  const dash = C * (stats.accuracy / 100)
-
-  return (
-    <motion.div className="page-container" variants={pageVariants} initial="initial" animate="animate" exit="exit">
-      <header className="dash-header">
-        <div>
-          <h1 className="gradient-text">Dashboard</h1>
-          <p className="text-secondary" style={{ marginTop: 6 }}>Your learning at a glance.</p>
+  return <main className="page-container">
+    <PageHeading eyebrow={isDemo ? 'Demo dashboard' : 'Your dashboard'} title={isDemo ? 'Welcome, learner' : `Welcome${user?.given_name ? `, ${user.given_name}` : ' back'}`} description="See your learning progress and find your next lesson.">
+      <Link className="btn btn-primary" to="/"><Plus size={18} aria-hidden="true" />Create course</Link>
+    </PageHeading>
+    {loading ? <Skeleton label="Loading dashboard" rows={5} /> : error ? <ErrorMessage message={error} onRetry={retry} /> : <>
+      <div className="stats-grid">{stats.map(([Icon, label, value, suffix]) => <EffectPanel className="metric-card" key={label}>
+        <Icon size={20} aria-hidden="true" /><strong>{value === null ? '—' : effects ? <CountUp to={value} suffix={suffix ?? ''} duration={0.65} /> : `${value}${suffix ?? ''}`}</strong><span>{label}</span>
+      </EffectPanel>)}</div>
+      {courses.length ? <>
+        <div className="dashboard-work">
+          <section className="pane dash-next"><p className="eyebrow">Continue learning</p>
+            {current ? <><h2>{current.title}</h2><p>{recommendation?.reason || current.description || 'Open your course to see available lessons.'}</p>
+              <CourseLink to={resumePath(current, progress[currentId])} className="btn btn-primary">{progress[currentId]?.lastLesson ? 'Resume lesson' : 'Open course'}</CourseLink>
+              {recommendation && <p className="recommendation">Recommended next <Link to={recommendation.path}>{recommendation.title}</Link></p>}</> : <><h2>Build a curriculum</h2><p>Open a draft and add learning material to start creating lessons.</p><CourseLink to={coursePath(courses[0]._id)}>Open draft</CourseLink></>}
+          </section>
+          <section className="pane dash-status"><h2>Course progress</h2><ul>{courseProgress.slice(0, 6).map(({ course, completed, total, percent }) => <li key={course._id}><Link to={coursePath(course._id)}>{course.title}</Link><p>{completed} of {total} lessons</p><ProgressMeter value={percent} label={`Progress in ${course.title}`} /></li>)}</ul></section>
         </div>
-        <button className="btn btn-primary" onClick={() => navigate('/')}>Generate New Course</button>
-      </header>
-
-      {stats.courses === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">✦</div>
-          <h3 className="empty-state-title">No data yet</h3>
-          <p className="empty-state-text">Generate and study a course to see your stats appear here.</p>
-          <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => navigate('/')}>Get started</button>
-        </div>
-      ) : (
-        <>
-          <motion.div className="dash-cards" variants={staggerContainer} initial="initial" animate="animate">
-            {cards.map((c) => (
-              <motion.div key={c.label} className="dash-card glass-card" variants={fadeUp}>
-                <span className="dash-card-icon">{c.icon}</span>
-                <div>
-                  <div className="dash-card-value">{c.value}</div>
-                  <div className="dash-card-label">{c.label}</div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-
-          <div className="dash-grid">
-            <motion.div className="dash-panel glass-card" variants={fadeUp} initial="initial" animate="animate">
-              <h3 className="dash-panel-title">Quiz Accuracy</h3>
-              <div className="ring-wrap">
-                <svg width="140" height="140" viewBox="0 0 140 140">
-                  <circle cx="70" cy="70" r="52" fill="none" stroke="var(--border-normal)" strokeWidth="12" />
-                  <motion.circle
-                    cx="70" cy="70" r="52" fill="none" stroke="var(--brand-start)" strokeWidth="12" strokeLinecap="round"
-                    strokeDasharray={C}
-                    initial={{ strokeDashoffset: C }}
-                    animate={{ strokeDashoffset: C - dash }}
-                    transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-                    transform="rotate(-90 70 70)"
-                  />
-                </svg>
-                <div className="ring-center">
-                  <span className="ring-value">{stats.accuracy}%</span>
-                  <span className="ring-sub">{stats.quizzes} quizzes</span>
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div className="dash-panel glass-card" variants={fadeUp} initial="initial" animate="animate">
-              <h3 className="dash-panel-title">Course Completion</h3>
-              <div className="bars">
-                {stats.perCourse.map((c) => (
-                  <button key={c.id} className="bar-row" onClick={() => navigate(`/course/${c.id}`)}>
-                    <span className="bar-title truncate">{c.title}</span>
-                    <div className="bar-track">
-                      <motion.div
-                        className="bar-fill"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${c.pct}%` }}
-                        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                    </div>
-                    <span className="bar-pct">{c.pct}%</span>
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        </>
-      )}
-
-      <style>{`
-        .dash-header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-lg); flex-wrap: wrap; margin-bottom: var(--space-xl); }
-        .dash-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-lg); }
-        .dash-card { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-lg); }
-        .dash-card-icon { width: 42px; height: 42px; border-radius: var(--radius-md); background: var(--bg-elevated); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: var(--brand-start); flex-shrink: 0; }
-        .dash-card-value { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); line-height: 1; }
-        .dash-card-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
-        .dash-grid { display: grid; grid-template-columns: 260px 1fr; gap: var(--space-lg); }
-        .dash-panel { padding: var(--space-lg); }
-        .dash-panel-title { font-size: 1rem; margin-bottom: var(--space-lg); }
-        .ring-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
-        .ring-center { position: absolute; display: flex; flex-direction: column; align-items: center; }
-        .ring-value { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); }
-        .ring-sub { font-size: 0.72rem; color: var(--text-muted); }
-        .bars { display: flex; flex-direction: column; gap: var(--space-md); }
-        .bar-row { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: var(--space-md); background: transparent; border: none; cursor: pointer; padding: 0; }
-        .bar-title { font-size: 0.85rem; color: var(--text-secondary); text-align: left; }
-        .bar-track { height: 8px; border-radius: var(--radius-full); background: var(--bg-elevated); overflow: hidden; }
-        .bar-fill { height: 100%; border-radius: var(--radius-full); background: var(--brand-gradient); }
-        .bar-pct { font-size: 0.78rem; color: var(--text-muted); text-align: right; font-weight: 600; }
-        @media (max-width: 720px) { .dash-grid { grid-template-columns: 1fr; } .bar-row { grid-template-columns: 110px 1fr 40px; } }
-      `}</style>
-    </motion.div>
-  )
+        <section className="workspace-section"><h2>Recent learning activity</h2>
+          {recent.length ? effects ? <AnimatedList items={recent.map((course) => ({ title: course.title, path: resumePath(course, progress[course._id]), id: course._id, subtitle: 'Resume last lesson' }))} renderItem={(item) => <span className="activity-label"><Clock3 size={16} aria-hidden="true" />{item.title}<small>{item.subtitle}</small></span>} onItemSelect={(item) => navigate(item.path)} width="100%" maxHeight={260} frame={false} selectOnHover={false} animateOnce showGradients={false} />
+            : <ul className="activity-static">{recent.map((course) => <li key={course._id}><Link to={resumePath(course, progress[course._id])}><Clock3 size={16} aria-hidden="true" />{course.title}</Link></li>)}</ul>
+            : <EmptyPanel title="No lessons opened yet">Open a lesson to track where you left off.</EmptyPanel>}
+        </section>
+        <section className="workspace-section"><h2>Recently saved courses</h2><SectionReveal><div className="portfolio-grid">{courses.slice(0, 3).map((course) => <CourseCard course={course} key={course._id} />)}</div></SectionReveal></section>
+      </> : <section className="workspace-section"><EmptyPanel title="Start your first course" action="Create a course">Lesson activity and quiz results will appear as you learn.</EmptyPanel></section>}
+    </>}
+  </main>
 }

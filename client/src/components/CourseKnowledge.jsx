@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { FileText, FolderOpen, UploadCloud } from 'lucide-react'
+import AgentTimeline, { JobState } from './ui/AgentTimeline'
+import { SectionReveal } from './ui/WorkspaceUI'
 import {
   applyGeneration, cancelGeneration, deleteDocument, getDocuments,
   getGeneration, getNextLesson, reindexDocument, startGeneration, uploadDocument,
@@ -19,6 +22,10 @@ export default function CourseKnowledge({ course, onUpdated }) {
   const [next, setNext] = useState(null)
   const [topic, setTopic] = useState(course.prompt || course.title)
   const [file, setFile] = useState(null)
+  const [query, setQuery] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const [sent, setSent] = useState(null)
+  const uploadField = useRef(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const operation = useRef(null)
@@ -31,9 +38,9 @@ export default function CourseKnowledge({ course, onUpdated }) {
     const refresh = () => getDocuments(id, abort.signal).then(({ data }) => setDocuments(data.documents))
       .catch((failure) => { if (!abort.signal.aborted) setError(failure.message) })
     refresh()
-    const interval = activeIndexing ? setInterval(refresh, 2500) : undefined
+    const interval = activeIndexing || sent === 100 ? setInterval(refresh, 2500) : undefined
     return () => { abort.abort(); clearInterval(interval) }
-  }, [id, activeIndexing])
+  }, [id, activeIndexing, sent])
 
   useEffect(() => {
     if (!activeGeneration) return
@@ -68,16 +75,28 @@ export default function CourseKnowledge({ course, onUpdated }) {
     }
   }
   const refresh = async () => setDocuments((await getDocuments(id)).data.documents)
+  const selectFile = (candidate) => {
+    if (!candidate) return
+    if (!/\.(pdf|txt|md|markdown)$/i.test(candidate.name) || candidate.size > 2 * 1024 * 1024) {
+      setError('Choose a PDF, TXT, or Markdown file up to 2 MiB.')
+      return
+    }
+    setError('')
+    setFile(candidate)
+  }
   const upload = (event) => {
     event.preventDefault()
     if (!file) return
     if (file.size > 2 * 1024 * 1024) return setError('Choose a file up to 2 MiB.')
     const form = event.currentTarget
     void run('Uploading…', async (signal) => {
-      await uploadDocument(id, file, signal)
-      setFile(null)
-      form.reset()
-      await refresh()
+      setSent(0)
+      try {
+        await uploadDocument(id, file, signal, ({ progress }) => { if (Number.isFinite(progress)) setSent(Math.round(progress * 100)) })
+        setFile(null)
+        form.reset()
+        await refresh()
+      } finally { setSent(null) }
     })
   }
   const generate = (event) => {
@@ -90,47 +109,46 @@ export default function CourseKnowledge({ course, onUpdated }) {
     })
   }
 
-  return <section className="glass-card course-knowledge">
-    <div className="learning-actions">
-      <h2>Course knowledge base</h2>
-      <TutorChat courseId={id} />
-    </div>
-    {next && <p><Link className="text-accent" to={next.path}>{next.title}</Link> · {next.reason}</p>}
-    <form className="learning-actions" onSubmit={upload}>
-      <label>Upload PDF, TXT, or Markdown <input type="file" accept=".pdf,.txt,.md,.markdown" onChange={(e) => setFile(e.target.files[0] ?? null)} /></label>
-      <button className="btn btn-sm btn-secondary" disabled={!file || Boolean(busy)}>Upload and index</button>
+  const filtered = documents.filter((document) => document.name.toLowerCase().includes(query.trim().toLowerCase()))
+
+  return <section className="pane knowledge-panel" aria-labelledby="knowledge-heading">
+    <header className="knowledge-header"><span className="panel-icon"><FolderOpen size={21} aria-hidden="true" /></span><div><h2 id="knowledge-heading">Course knowledge base</h2><p>Sources for your course and tutor</p></div></header>
+    <TutorChat courseId={id} />
+    {next && <p><Link to={next.path}>{next.title}</Link> · {next.reason}</p>}
+    <form className="knowledge-upload" onSubmit={upload}>
+      <button type="button" className={`upload-drop ${dragging ? 'is-dragging' : ''}`} onClick={() => uploadField.current.click()} disabled={Boolean(busy)}
+        onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true) }} onDragLeave={() => setDragging(false)}
+        onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) selectFile(event.dataTransfer.files[0]) }}>
+        <UploadCloud size={26} aria-hidden="true" /><strong>{file?.name || 'Drop a document or browse'}</strong><span>PDF, TXT, or Markdown · up to 2 MiB</span>
+      </button>
+      <input ref={uploadField} type="file" accept=".pdf,.txt,.md,.markdown" aria-label="Choose course document" hidden onChange={(event) => selectFile(event.target.files[0])} />
+      <button className="btn btn-secondary" disabled={!file || Boolean(busy)}>Upload and index</button>
+      {sent !== null && <p role="status">{sent < 100 ? `Uploading · ${sent}%` : 'Upload sent. Waiting for indexing…'}</p>}
     </form>
-    {documents.length ? <ul className="knowledge-list">{documents.map((document) => (
-      <li className="learning-actions" key={document.id}>
-        <div><strong>{document.name}</strong><p className="text-xs text-muted">{document.status}{document.status === 'indexing' && document.progress > 0 ? ` · ${document.progress}%` : ''}{document.mode && document.status === 'ready' ? ` · ${document.mode} · ${document.chunkCount} chunks` : ''}{document.failure ? ` · ${document.failure}` : ''}</p></div>
-        <button className="btn btn-ghost btn-sm" disabled={Boolean(busy) || indexing(document.status)} onClick={() => run('Re-indexing…', async () => { await reindexDocument(id, document.id); await refresh() })}>Re-index</button>
-        <button className="btn btn-ghost btn-sm" disabled={Boolean(busy) || indexing(document.status)} onClick={() => run('Deleting…', async () => { await deleteDocument(id, document.id); await refresh() })}>Delete</button>
+    {documents.length > 0 && <input type="search" aria-label="Search course documents" placeholder="Find a document" value={query} onChange={(event) => setQuery(event.target.value)} />}
+    {filtered.length ? <ul className="document-list">{filtered.map((document) => (
+      <li key={document.id}>
+        <div className="document-title"><FileText size={18} aria-hidden="true" /><div><strong>{document.name}</strong><p>{document.status}{document.status === 'indexing' && document.progress > 0 ? ` · ${document.progress}%` : ''}{document.mode && document.status === 'ready' ? ` · ${document.mode} · ${document.chunkCount} chunks` : ''}{document.size ? ` · ${(document.size / 1024).toFixed(1)} KB` : ''}{document.failure ? ` · ${document.failure}` : ''}</p></div></div>
+        <div className="heading-actions"><button type="button" className="btn btn-ghost" disabled={Boolean(busy) || indexing(document.status)} onClick={() => run('Re-indexing…', async () => { await reindexDocument(id, document.id); await refresh() })}>Re-index</button>
+        <button type="button" className="btn btn-ghost" disabled={Boolean(busy) || indexing(document.status)} onClick={() => run('Deleting…', async () => { await deleteDocument(id, document.id); await refresh() })}>Delete</button></div>
       </li>
-    ))}</ul> : <p className="text-sm text-muted">Upload a document to ground the tutor and curriculum in your material.</p>}
-    {course.draft && <form className="learning-actions" onSubmit={generate}>
-      <label>Course topic <input className="learning-input" value={topic} required maxLength={200} minLength={3} onChange={(e) => setTopic(e.target.value)} /></label>
-      <button className="btn btn-primary btn-sm" disabled={!documents.some((document) => document.status === 'ready') || Boolean(busy || activeGeneration)}>Generate curriculum</button>
+    ))}</ul> : <p>{documents.length ? 'No matching documents.' : 'Uploaded documents will appear here.'}</p>}
+    {course.draft && <form className="knowledge-generation" onSubmit={generate}>
+      <label>Course topic<input value={topic} required maxLength={200} minLength={3} onChange={(event) => setTopic(event.target.value)} /></label>
+      <button className="btn btn-primary" disabled={!documents.some((document) => document.status === 'ready') || Boolean(busy || activeGeneration)}>Generate curriculum</button>
     </form>}
-    {course.draft && job && <div aria-live="polite">
-      <p>Generation {job.status}{job.error ? ` · ${job.error}` : ''}</p>
-      {job.timeline?.length > 0 && <details open><summary>Agent timeline</summary>
-        <ol>{job.timeline.map(({ agent, detail }, index) => <li key={index}><strong>{agent}</strong> · {detail}</li>)}</ol>
-      </details>}
-      {running(job.status) && <button className="btn btn-ghost btn-sm" onClick={() => run('Cancelling…', async () => {
-        await cancelGeneration(id, job.id)
-        setJob((current) => ({ ...current, status: 'cancelled' }))
-      })}>Cancel generation</button>}
-      {job.course && <div>
-        <strong>{job.course.title}</strong><p>{job.course.description}</p>
-        <SourceCitations citations={job.course.citations} />
-        <button className="btn btn-primary btn-sm" disabled={Boolean(busy)} onClick={() => run('Saving…', async () => {
+    {course.draft && job && <SectionReveal><div className="job-panel" aria-live="polite">
+      <p><JobState>{`Generation ${job.status}`}</JobState>{job.error ? ` · ${job.error}` : ''}</p>
+      <AgentTimeline timeline={job.timeline} open />
+      {running(job.status) && <button className="btn btn-secondary" onClick={() => run('Cancelling…', async () => { await cancelGeneration(id, job.id); setJob((current) => ({ ...current, status: 'cancelled' })) })}>Cancel generation</button>}
+      {job.course && <div><strong>{job.course.title}</strong><p>{job.course.description}</p><SourceCitations citations={job.course.citations} />
+        <button className="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('Saving…', async () => {
           const { data } = await applyGeneration(id, job.id)
           sessionStorage.removeItem(storageKey)
           onUpdated(data.course)
-        })}>Use this curriculum</button>
-      </div>}
-    </div>}
-    {busy && <p role="status">{busy}</p>}
+        })}>Use this curriculum</button></div>}
+    </div></SectionReveal>}
+    {busy && sent === null && <p role="status">{busy}</p>}
     {error && <p role="alert">{error}</p>}
   </section>
 }

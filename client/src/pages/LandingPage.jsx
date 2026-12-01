@@ -1,143 +1,105 @@
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowUpRight, BookOpen, BrainCircuit, FileText, Sparkles } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import { motion } from 'framer-motion'
-import { pageVariants, staggerContainer, fadeUp, hoverLift, pressable } from '../utils/motion'
+import { useMotionEffects } from '../hooks/useMotionEffects'
+import PillNav from '../components/react-bits/PillNav/PillNav'
+import RotatingText from '../components/react-bits/RotatingText/RotatingText'
+import GradientText from '../components/react-bits/GradientText/GradientText'
+import BorderGlow from '../components/react-bits/BorderGlow/BorderGlow'
+import logo from '../assets/logo.png'
+import './landing.css'
 
-const FEATURES = [
-  { icon: '✦', title: 'AI Course Generation',   desc: 'Type any topic — get a structured course with modules, lessons and objectives in seconds.', color: '#f72585' },
-  { icon: '◈', title: 'Rich Lesson Content',    desc: 'Headings, paragraphs, syntax-highlighted code, YouTube videos, and MCQ quizzes.',          color: '#7209b7' },
-  { icon: '▣', title: 'PDF Export',             desc: 'Download any lesson as a formatted PDF for offline reading and revision.',                   color: '#4cc9f0' },
-  { icon: '◎', title: 'Hinglish Audio',         desc: 'Listen to AI-translated Hinglish narration of every lesson for better accessibility.',        color: '#c77dff' },
-  { icon: '◫', title: 'Personal Library',       desc: 'All saved courses are private to your account. Come back and continue anytime.',               color: '#06d6a0' },
-  { icon: '◬', title: 'Auth0 Secured',          desc: 'OAuth 2.0 login keeps your courses and progress private and secure.',                         color: '#ffd60a' },
-]
+const StaggeredMenu = lazy(() => import('../components/react-bits/StaggeredMenu/StaggeredMenu'))
+const LandingSections = lazy(() => import('./LandingSections'))
+const TextType = lazy(() => import('../components/react-bits/TextType/TextType'))
+const capabilities = ['Build a course', 'Ask your AI tutor', 'Learn from your notes', 'Practice and review']
+const examples = ['System design fundamentals', 'React hooks', 'How neural networks learn']
+const links = [{ label: 'Home', href: '#top' }, { label: 'Features', href: '#features' }, { label: 'My Courses', href: '/courses' }, { label: 'Dashboard', href: '/dashboard' }]
+const mobileLinks = [...links, { label: 'Get started', href: '#start' }, { label: 'Sign in', href: '/courses' }, { label: 'Explore demo', href: '/demo' }]
+  .map(({ label, href }) => ({ label, link: href }))
+
+const mobileQuery = '(max-width: 900px)'
+const mobileSnapshot = () => matchMedia(mobileQuery).matches
+function subscribeMobile(callback) {
+  const media = matchMedia(mobileQuery)
+  media.addEventListener('change', callback)
+  return () => media.removeEventListener('change', callback)
+}
+
+function DeferredSections({ onBegin }) {
+  const node = useRef(null)
+  const [ready, setReady] = useState(() => window.location.hash === '#features')
+  useEffect(() => {
+    if (!node.current || ready) return
+    const followHash = () => { if (window.location.hash === '#features') setReady(true) }
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setReady(true)
+    }, { rootMargin: '160px' })
+    watch.observe(node.current)
+    window.addEventListener('hashchange', followHash)
+    return () => { watch.disconnect(); window.removeEventListener('hashchange', followHash) }
+  }, [ready])
+  return <div ref={node} className={ready ? undefined : 'public-lower-placeholder'} id={ready ? undefined : 'features'}>
+    {ready && <Suspense fallback={<div className="public-lower-placeholder" />}><LandingSections onBegin={onBegin} /></Suspense>}
+  </div>
+}
 
 export default function LandingPage() {
   const { safeLogin } = useAuth()
+  const effects = useMotionEffects()
+  const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, () => false)
+  const [topic, setTopic] = useState('')
+  const [error, setError] = useState(() => new URLSearchParams(window.location.search).has('error') ? 'Sign-in was interrupted. Please try again.' : '')
+  const [redirecting, setRedirecting] = useState(false)
 
-  // Auth0 may bounce back with ?error=...&error_description=... in the URL
-  const urlParams = new URLSearchParams(window.location.search)
-  const urlError = urlParams.get('error_description') || urlParams.get('error')
-
-  const [loginError, setLoginError] = useState(urlError || null)
-
-  const handleLogin = async () => {
-    try {
-      setLoginError(null)
-      await safeLogin()
-    } catch (err) {
-      console.error('[Auth0] loginWithRedirect error:', err)
-      setLoginError(err.message || 'Auth0 login failed — check your browser console.')
-    }
+  async function begin(event) {
+    event?.preventDefault()
+    if (redirecting) return
+    setError('')
+    if (topic.trim().length >= 3) sessionStorage.setItem('ttl_topic_draft', topic.trim())
+    setRedirecting(true)
+    try { await safeLogin() }
+    catch { setError('Sign-in is temporarily unavailable. Please try again.'); setRedirecting(false) }
   }
 
-  return (
-    <motion.div className="landing" variants={pageVariants} initial="initial" animate="animate" exit="exit">
-      {/* Hero */}
-      <motion.section className="landing-hero" variants={staggerContainer}>
-        <div className="landing-hero-glow" />
-        <motion.div className="landing-badges" variants={fadeUp}>
-          <span className="badge badge-pink">AI Powered</span>
-          <span className="badge badge-cyan">Free</span>
-          <span className="badge badge-purple">Auth0 Secured</span>
-        </motion.div>
-
-        <motion.h1 className="landing-title" variants={fadeUp}>
-          Turn Any Topic Into a<br />
-          <span className="gradient-text">Complete Course</span>
-        </motion.h1>
-
-        <motion.p className="landing-subtitle" variants={fadeUp}>
-          An AI-powered platform that generates structured courses, rich lessons,
-          quizzes, and video content from a single text prompt.
-        </motion.p>
-
-        <motion.div className="landing-cta-group" variants={fadeUp}>
-          <motion.button id="landing-signin-btn" className="btn btn-primary btn-lg landing-cta-btn" onClick={handleLogin} {...pressable}>
-            Get Started — Sign In
-          </motion.button>
-          <a className="btn btn-secondary" href="/demo">Explore demo</a>
-          <p className="text-xs text-muted" style={{ marginTop: 8 }}>
-            Free · No credit card · Your courses stay private
-          </p>
-          {loginError && (
-            <div style={{ marginTop: 12, padding: '10px 16px', background: 'rgba(239,35,60,0.1)', border: '1px solid rgba(239,35,60,0.3)', borderRadius: 8, maxWidth: 400 }}>
-              <p style={{ fontSize: '0.85rem', color: '#ff6b7a' }}>{loginError}</p>
-            </div>
-          )}
-        </motion.div>
-
-        {/* Course preview card */}
-        <div className="landing-preview-card">
-          <div className="landing-preview-line" />
-          <div className="landing-preview-content">
-            <span className="badge badge-purple" style={{ marginBottom: 8, display: 'inline-flex' }}>Generated Course</span>
-            <p className="landing-preview-title">Introduction to Machine Learning</p>
-            <p className="text-xs text-muted">6 modules · 24 lessons · Quizzes included</p>
-          </div>
-          <div className="landing-preview-modules">
-            {['Basics of ML', 'Supervised Learning', 'Neural Networks', 'Model Evaluation'].map((m, i) => (
-              <div key={i} className="landing-preview-module">
-                <span className="landing-preview-module-dot" />
-                <span className="text-sm text-secondary">{m}</span>
-              </div>
-            ))}
+  return <div className="public-site" id="top">
+    <header className="public-header">
+      <a className="wordmark" href="#top"><img src={logo} alt="" width="34" height="34" /><span>Text-to-Learn</span></a>
+      {!mobile && <PillNav items={links} className="public-pill" collapse="never" layout="center" intro={false} style={{ "--pn-tile": "var(--bg-elevated)", "--pn-strong": "var(--text-primary)", "--pn-ring": "var(--accent-ink)", "--pn-solid": "var(--bg-card)" }} surface="glass" barColor="var(--bg-card)" highlightColor="#C5F500" textColor="var(--text-secondary)" activeHref="#top" />}
+      <div className="public-nav-actions"><button className="btn btn-ghost" onClick={() => begin()}>Sign in</button><a className="btn btn-primary" href="#start">Get started <ArrowUpRight size={16} aria-hidden="true" /></a></div>
+      {mobile && <div className="public-mobile"><Suspense fallback={<a className="btn btn-secondary" href="/demo">Demo</a>}><StaggeredMenu items={mobileLinks} logoUrl={logo} colors={['#241C0A', '#FF6B00']} accentColor="#C5F500" menuButtonColor="#E8DCC8" displaySocials={false} displayItemNumbering={false} /></Suspense></div>}
+    </header>
+    <main id="main-content">
+      <section className="public-hero" aria-labelledby="hero-heading">
+        <div className="hero-copy">
+          <p className="eyebrow"><Sparkles size={15} aria-hidden="true" /> Your personal AI classroom</p>
+          <h1 id="hero-heading">Learn anything<span className="hero-period">.</span><br />{effects ? <GradientText colors={['#C5F500', '#FF6B00', '#C5F500']} animationSpeed={15}>Make it yours.</GradientText> : <span className="hero-accent">Make it yours.</span>}</h1>
+          <p className="hero-description">Turn a topic or your own documents into a course you can actually work through. Study at your pace, practice with quizzes, and ask a tutor that cites your material.</p>
+          <div className="hero-capabilities"><span className="signal" aria-hidden="true" />{effects ? <span aria-hidden="true"><RotatingText texts={capabilities} splitBy="words" rotationInterval={3500} staggerDuration={0.035} /></span> : capabilities[0]}</div>
+          <div id="start" className="hero-start">
+            <BorderGlow className="hero-prompt-frame" backgroundColor="var(--bg-card)" glowColor="25 100 65" colors={['#FF6B00','#C5F500','#D94F00']} borderRadius={19} fillOpacity={0.12} glowIntensity={0.35}>
+              <form className="hero-prompt" onSubmit={begin}>
+                <label htmlFor="landing-topic">What do you want to learn?</label>
+                <div className="hero-prompt-row"><input id="landing-topic" autoComplete="off" value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="Enter a topic" maxLength={200} minLength={3} /><button type="submit" className="btn btn-primary" disabled={redirecting}>{redirecting ? 'Opening sign-in…' : 'Start learning'}<ArrowUpRight size={17} aria-hidden="true" /></button></div>
+              </form>
+            </BorderGlow>
+            <div className="hero-examples"><span>Try</span>{examples.map((example) => <button key={example} type="button" onClick={() => setTopic(example)}>{example}</button>)}</div>
+            {effects && <div className="hero-type" aria-hidden="true"><Suspense fallback={null}><TextType text={examples} prefix="Try a topic: " typingSpeed={41} pauseDuration={4200} startOnVisible /></Suspense></div>}
+            {error && <p role="alert">{error}</p>}
           </div>
         </div>
-      </motion.section>
-
-      {/* Features Grid */}
-      <motion.section className="landing-features" variants={fadeUp}>
-        <h2 className="landing-section-title">
-          Everything you need to <span className="gradient-text">learn faster</span>
-        </h2>
-        <motion.div className="features-grid" variants={staggerContainer} initial="initial" whileInView="animate" viewport={{ once: true, amount: 0.2 }}>
-          {FEATURES.map((f) => (
-            <motion.div key={f.title} className="feature-card glass-card" variants={fadeUp} {...hoverLift}>
-              <span className="feature-icon" style={{ color: f.color }}>{f.icon}</span>
-              <h3 className="feature-title">{f.title}</h3>
-              <p className="feature-desc">{f.desc}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-      </motion.section>
-
-      {/* Bottom CTA */}
-      <motion.section className="landing-bottom-cta" variants={fadeUp}>
-        <h2 className="landing-section-title">
-          Ready to start <span className="gradient-text">learning?</span>
-        </h2>
-        <motion.button className="btn btn-primary btn-lg" onClick={handleLogin} {...pressable}>
-          Create Your First Course
-        </motion.button>
-      </motion.section>
-
-      <style>{`
-        .landing { min-height: 100vh; display: flex; flex-direction: column; gap: var(--space-3xl); padding: var(--space-2xl) var(--space-2xl) var(--space-3xl); max-width: 1100px; margin: 0 auto; width: 100%; }
-        .landing-hero { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-lg); padding: var(--space-3xl) 0 var(--space-2xl); }
-        .landing-hero-glow { position: absolute; width: 600px; height: 300px; top: 0; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(247,37,133,0.12) 0%, transparent 70%); pointer-events: none; }
-        .landing-badges { display: flex; gap: var(--space-sm); flex-wrap: wrap; justify-content: center; }
-        .landing-title { font-size: clamp(2.2rem, 6vw, 3.8rem); line-height: 1.1; font-weight: 800; }
-        .landing-subtitle { font-size: 1.1rem; max-width: 540px; color: var(--text-secondary); line-height: 1.7; }
-        .landing-cta-group { display: flex; flex-direction: column; align-items: center; }
-        .landing-cta-btn { font-size: 1.05rem; padding: 16px 36px; animation: pulse-glow 3s infinite; }
-        .landing-preview-card { background: var(--bg-glass); border: 1px solid var(--border-accent); border-radius: var(--radius-xl); padding: var(--space-lg); max-width: 360px; width: 100%; text-align: left; backdrop-filter: blur(16px); margin-top: var(--space-md); animation: fadeInUp 0.8s ease 0.2s both; }
-        .landing-preview-line { height: 3px; background: var(--brand-gradient); border-radius: 2px; margin-bottom: var(--space-md); }
-        .landing-preview-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
-        .landing-preview-content { margin-bottom: var(--space-md); }
-        .landing-preview-modules { display: flex; flex-direction: column; gap: 6px; }
-        .landing-preview-module { display: flex; align-items: center; gap: var(--space-sm); }
-        .landing-preview-module-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-start); flex-shrink: 0; }
-        .landing-features { display: flex; flex-direction: column; gap: var(--space-xl); }
-        .landing-section-title { font-size: clamp(1.6rem, 4vw, 2.4rem); text-align: center; font-weight: 700; }
-        .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--space-lg); }
-        .feature-card { padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm); }
-        .feature-icon { font-size: 1.5rem; }
-        .feature-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
-        .feature-desc { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; }
-        .landing-bottom-cta { display: flex; flex-direction: column; align-items: center; gap: var(--space-xl); padding: var(--space-2xl); background: var(--bg-glass); border: 1px solid var(--border-accent); border-radius: var(--radius-xl); text-align: center; backdrop-filter: blur(16px); }
-        @media (max-width: 600px) { .landing { padding: var(--space-lg); gap: var(--space-2xl); } }
-      `}</style>
-    </motion.div>
-  )
+        <figure className="hero-figure">
+          <img src="/classroom-hero-768.webp" srcSet="/classroom-hero-480.webp 480w, /classroom-hero-768.webp 768w, /classroom-hero-1120.webp 1120w" sizes="(max-width: 700px) 92vw, (max-width: 1600px) 44vw, 650px" width="1120" height="840" fetchPriority="high" alt="" />
+          <figcaption><span className="hero-figure-icon"><BookOpen size={21} aria-hidden="true" /></span><span><strong>From curiosity to curriculum</strong><small>Courses · tutoring · source citations</small></span></figcaption>
+        </figure>
+      </section>
+      <div className="public-entry"><FileText size={18} aria-hidden="true" /><span>See how a course works with sample lessons and quizzes.</span><a href="/demo">Explore the demo <ArrowUpRight size={15} aria-hidden="true" /></a></div>
+      <DeferredSections onBegin={() => begin()} />
+    </main>
+    <footer className="public-footer">
+      <a className="wordmark" href="#top"><img src={logo} alt="" width="32" height="32" />Text-to-Learn</a>
+      <nav aria-label="Footer"><a href="#features">Features</a><a href="/demo">Demo</a><a href="/dashboard">Dashboard</a><a href="https://github.com/PrnvCodr/Agentic_Course_Generator">GitHub <ArrowUpRight size={14} aria-hidden="true" /></a></nav>
+      <BrainCircuit aria-hidden="true" size={20} />
+    </footer>
+  </div>
 }

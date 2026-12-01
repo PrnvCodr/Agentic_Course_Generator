@@ -58,6 +58,7 @@ export function setQuizScore(courseId, key, correct, total) {
 export function setLastLesson(courseId, path) {
   const c = { ...getCourse(courseId) }
   c.lastLesson = path
+  c.lastAccessedAt = new Date().toISOString()
   cache = { ...cache, [courseId]: c }
   persist(); sync(courseId)
 }
@@ -72,6 +73,7 @@ export async function hydrate() {
     const next = { ...cache }
     for (const p of rows) {
       next[p.course] = {
+        lastAccessedAt: next[p.course]?.lastAccessedAt,
         completedLessons: p.completedLessons || [],
         quizScores: p.quizScores || {},
         lastLesson: p.lastLesson || '',

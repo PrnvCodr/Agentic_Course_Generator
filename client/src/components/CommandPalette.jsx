@@ -22,8 +22,13 @@ export default function CommandPalette() {
         setOpen(false)
       }
     }
+    const show = () => setOpen(true)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('ttl-search', show)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('ttl-search', show)
+    }
   }, [])
 
   useEffect(() => {
@@ -63,7 +68,7 @@ export default function CommandPalette() {
       {open && (
         <motion.div className="cmdk-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
           <motion.div
-            className="cmdk-panel"
+            className="cmdk-panel" role="dialog" aria-modal="true" aria-label="Quick search"
             initial={{ opacity: 0, y: -18, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
@@ -72,7 +77,7 @@ export default function CommandPalette() {
           >
             <input
               ref={inputRef}
-              className="cmdk-input"
+              className="cmdk-input" aria-label="Search courses and actions"
               placeholder="Search courses and actions..."
               value={query}
               onChange={(e) => { setQuery(e.target.value); setActive(0) }}

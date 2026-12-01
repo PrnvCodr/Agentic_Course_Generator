@@ -1,7 +1,7 @@
 export default function ErrorMessage({ message, onRetry }) {
   return (
-    <div className="error-container animate-fade">
-      <div className="error-icon">⚠</div>
+    <div className="error-container animate-fade" role="alert">
+      <div className="error-icon" aria-hidden="true">⚠</div>
       <div className="error-content">
         <h4 className="error-title">Something went wrong</h4>
         <p className="error-body">{message || 'An unexpected error occurred. Please try again.'}</p>
@@ -34,7 +34,7 @@ export default function ErrorMessage({ message, onRetry }) {
           font-family: 'Inter', sans-serif;
           font-size: 0.95rem;
           font-weight: 600;
-          color: #fca5a5;
+          color: var(--text-accent);
           margin-bottom: 4px;
         }
         .error-body {

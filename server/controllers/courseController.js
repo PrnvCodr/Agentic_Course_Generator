@@ -171,7 +171,7 @@ const getCourses = async (req, res, next) => {
     }
 
     const courses = await Course.find({ creator, deleting: { $ne: true } })
-      .populate({ path: 'modules', select: 'title order' })
+      .populate({ path: 'modules', select: 'title order lessons' })
       .sort({ createdAt: -1 })
       .limit(50);
 

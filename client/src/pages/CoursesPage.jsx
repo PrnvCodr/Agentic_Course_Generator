@@ -1,93 +1,55 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { pageVariants, staggerContainer } from '../utils/motion'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Plus, Search } from 'lucide-react'
 import CourseCard from '../components/CourseCard'
-import LoadingSpinner from '../components/LoadingSpinner'
 import ErrorMessage from '../components/ErrorMessage'
-import { listCourses, deleteCourse } from '../utils/library'
-import { useToast } from '../context/ToastContext'
+import { EmptyPanel, PageHeading, SectionReveal, Skeleton } from '../components/ui/WorkspaceUI'
+import { useCourseLibrary } from '../hooks/useCourseLibrary'
+import { useAllProgress } from '../hooks/useProgress'
+import { deleteCourse } from '../utils/library'
+import { completion } from '../utils/courseDisplay'
 
 export default function CoursesPage() {
-  const navigate = useNavigate()
-  const toast = useToast()
-  const [courses, setCourses] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError]   = useState(null)
-
+  const { courses, loading, error, retry, remove } = useCourseLibrary()
+  const progress = useAllProgress()
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [pending, setPending] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const dialog = useRef(null)
   useEffect(() => {
-    const fetch = async () => {
-      setLoading(true)
-      try {
-        setCourses(await listCourses())
-      } catch (err) {
-        setError(err.message)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetch()
-  }, [])
+    if (pending && !dialog.current.open) dialog.current.showModal()
+    if (!pending && dialog.current.open) dialog.current.close()
+  }, [pending])
 
-  const handleDelete = async (id) => {
-    try {
-      await deleteCourse(id)
-      setCourses(prev => prev.filter(c => c._id !== id))
-      toast.info('Course deleted')
-    } catch (err) {
-      setError(err.message)
-      toast.error(err.message)
-    }
+  const filtered = courses.filter((course) => {
+    const pct = completion(course, progress[course._id]).percent
+    const status = course.draft ? 'draft' : pct === 100 ? 'complete' : (pct > 0 || progress[course._id]?.lastLesson) ? 'active' : 'new'
+    return (filter === 'all' || status === filter) && [course.title, course.description, ...(course.tags ?? [])].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+  })
+
+  async function confirm() {
+    setDeleting(true)
+    setActionError('')
+    try { await deleteCourse(pending._id); remove(pending._id); setPending(null) }
+    catch (failure) { setActionError(failure.message) }
+    finally { setDeleting(false) }
   }
 
-  return (
-    <motion.div className="page-container" variants={pageVariants} initial="initial" animate="animate" exit="exit">
-      <div className="courses-page-header animate-fade-up">
-        <div>
-          <h1 className="gradient-text">My Courses</h1>
-          <p className="text-secondary" style={{ marginTop: 8 }}>
-            All courses you have generated and saved.
-          </p>
-        </div>
-        <button className="btn btn-primary" onClick={() => navigate('/')}>
-          Generate New Course
-        </button>
-      </div>
-
-      {loading && <LoadingSpinner message="Loading your courses..." />}
-      {error   && <ErrorMessage message={error} onRetry={() => setError(null)} />}
-
-      {!loading && !error && courses.length === 0 && (
-        <div className="empty-state animate-fade">
-          <div className="empty-state-icon">✦</div>
-          <h3 className="empty-state-title">No courses yet</h3>
-          <p className="empty-state-text">
-            Go to the home page to generate your first course.
-          </p>
-          <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => navigate('/')}>
-            Generate a Course
-          </button>
-        </div>
-      )}
-
-      {!loading && courses.length > 0 && (
-        <motion.div className="courses-grid" style={{ marginTop: 24 }} variants={staggerContainer} initial="initial" animate="animate">
-          {courses.map(course => (
-            <CourseCard key={course._id} course={course} onDelete={handleDelete} />
-          ))}
-        </motion.div>
-      )}
-
-      <style>{`
-        .courses-page-header {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: var(--space-lg);
-          margin-bottom: var(--space-xl);
-          flex-wrap: wrap;
-        }
-      `}</style>
-    </motion.div>
-  )
+  return <main className="page-container">
+    <PageHeading eyebrow="Library" title="My courses" description="Find saved courses, review your progress, and pick up where you left off."><Link className="btn btn-primary" to="/"><Plus size={18} aria-hidden="true" />Create course</Link></PageHeading>
+    <div className="library-filters">
+      <label className="search-control"><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search courses" placeholder="Search courses or tags" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+      <select aria-label="Filter by course status" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All statuses</option><option value="active">In progress</option><option value="new">Ready to start</option><option value="complete">Completed</option><option value="draft">Draft workspaces</option></select>
+    </div>
+    {loading ? <Skeleton label="Loading your courses" /> : error ? <ErrorMessage message={error} onRetry={retry} /> : filtered.length
+      ? <SectionReveal><div className="portfolio-grid">{filtered.map((course) => <CourseCard key={course._id} course={course} onDelete={(item) => { setActionError(''); setPending(item) }} />)}</div></SectionReveal>
+      : courses.length ? <EmptyPanel title="No matching courses">Try a different search term or status.</EmptyPanel> : <EmptyPanel title="Your library is empty" action="Create a course">A saved course will appear here.</EmptyPanel>}
+    <dialog ref={dialog} className="workspace-dialog" onCancel={(event) => { event.preventDefault(); if (!deleting) setPending(null) }} aria-labelledby="delete-course-title">
+      <h2 id="delete-course-title">Delete this course?</h2><p>{pending?.title} and its saved learning data will be removed.</p>
+      {actionError && <p role="alert">{actionError}</p>}
+      <div className="heading-actions"><button type="button" className="btn btn-secondary" onClick={() => setPending(null)} disabled={deleting}>Keep course</button><button type="button" className="btn btn-primary" onClick={confirm} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete course'}</button></div>
+    </dialog>
+  </main>
 }
