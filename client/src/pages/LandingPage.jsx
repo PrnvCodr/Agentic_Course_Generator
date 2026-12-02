@@ -44,7 +44,7 @@ const navTheme = {
   '--gn-muted': 'var(--text-secondary)',
 }
 
-function DeferredSections({ onBegin }) {
+function DeferredSections() {
   const node = useRef(null)
   const [ready, setReady] = useState(hasDeferredHash)
   useEffect(() => {
@@ -58,7 +58,7 @@ function DeferredSections({ onBegin }) {
     return () => { watch.disconnect(); window.removeEventListener('hashchange', followHash) }
   }, [ready])
   return <div ref={node} className={ready ? undefined : 'public-lower-placeholder'} id={ready ? undefined : 'features'}>
-    {ready && <Suspense fallback={<div className="public-lower-placeholder" />}><LandingSections onBegin={onBegin} /></Suspense>}
+    {ready && <Suspense fallback={<div className="public-lower-placeholder" />}><LandingSections /></Suspense>}
   </div>
 }
 
@@ -135,7 +135,7 @@ export default function LandingPage() {
         </figure>
       </section>
       <div className="public-entry"><FileText size={18} aria-hidden="true" /><span>See how a course works with sample lessons and quizzes.</span><a href="/demo">Explore the demo <ArrowUpRight size={15} aria-hidden="true" /></a></div>
-      <DeferredSections onBegin={() => begin()} />
+      <DeferredSections />
     </main>
     <footer className="public-footer">
       <a className="wordmark" href="#top"><img src={logo} alt="" width="32" height="32" />Text-to-Learn</a>

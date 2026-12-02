@@ -150,9 +150,6 @@
 .tech-section > h2 {font-size:1rem;letter-spacing:0;text-align:center;max-width:none;}
 .static-stack {display:flex;justify-content:center;flex-wrap:wrap;gap:20px;}
 .stack-logo {display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--text-secondary);font-weight:650;}
-.outro-panel { display:grid;width:100%; min-height:190px;align-items:center;padding:clamp(24px,5vw,64px);border:1px solid var(--border-normal);background:linear-gradient(110deg,var(--bg-elevated),var(--bg-card));border-radius:28px; }
-.outro-panel > div {display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap;}
-.outro-panel h2 { max-width:20ch;font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.065em; }
 .public-footer {max-width:var(--public-width);margin:auto;border-top:1px solid var(--border-normal);display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:26px 0 38px;}
 .public-footer nav {display:flex;flex-wrap:wrap;gap:18px;}
 .public-footer nav a {display:inline-flex;align-items:center;gap:5px;color:var(--text-secondary);}

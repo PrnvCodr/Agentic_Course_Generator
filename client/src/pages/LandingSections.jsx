@@ -3,10 +3,6 @@ import { AudioLines, BookOpen, BrainCircuit, CheckCircle2, ChartNoAxesCombined, 
 import CircularCarousel from '../components/react-bits/CircularCarousel/CircularCarousel'
 import AccordionGallery from '../components/react-bits/AccordionGallery/AccordionGallery'
 import LogoLoop from '../components/react-bits/LogoLoop/LogoLoop'
-import AnimatedContent from '../components/react-bits/AnimatedContent/AnimatedContent'
-import BlurText from '../components/react-bits/BlurText/BlurText'
-import GlareHover from '../components/react-bits/GlareHover/GlareHover'
-import Magnet from '../components/react-bits/Magnet/Magnet'
 import { useMotionEffects } from '../hooks/useMotionEffects'
 
 const features = [
@@ -41,7 +37,7 @@ function subscribeWorkflow(callback) {
 const tech = [[Code2,'React'],[Box,'Node.js'],[Workflow,'LangGraph'],[Network,'LangChain'],[Leaf,'MongoDB'],[Database,'Qdrant'],[Layers,'Redis'],[BookOpen,'MCP']]
 const logos = tech.map(([Icon, name]) => ({ title: name, node: <span className="stack-logo"><Icon size={19} aria-hidden="true" />{name}</span> }))
 
-export default function LandingSections({ onBegin }) {
+export default function LandingSections() {
   const effects = useMotionEffects()
   const narrowWorkflow = useSyncExternalStore(subscribeWorkflow, isNarrowWorkflow)
   const [activeStep, setActiveStep] = useState(0)
@@ -108,13 +104,6 @@ export default function LandingSections({ onBegin }) {
     <section className="public-section tech-section">
       <h2>Built with</h2>
       {effects ? <LogoLoop logos={logos} speed={38} logoHeight={25} gap={48} intro={false} fadeOut pauseOnHover draggable={false} ariaLabel="Technologies used in Text-to-Learn" /> : <div className="static-stack">{logos.map(({ title, node }) => <span key={title}>{node}</span>)}</div>}
-    </section>
-    <section className="public-section public-outro">
-      {effects ? <AnimatedContent distance={14} duration={0.45} initialOpacity={0.74}>
-        <GlareHover glareColor="#FF6B00" glareOpacity={0.13} borderRadius="28px" className="outro-panel">
-          <div><h2 aria-label="What will you learn next?"><span aria-hidden="true"><BlurText text="What will you learn next?" delay={65} distance={8} /></span></h2><Magnet padding={20} magnetStrength={10}><button className="btn btn-primary" onClick={onBegin}>Build a course</button></Magnet></div>
-        </GlareHover>
-      </AnimatedContent> : <div className="outro-panel"><div><h2>What will you learn next?</h2><button className="btn btn-primary" onClick={onBegin}>Build a course</button></div></div>}
     </section>
   </div>
 }
