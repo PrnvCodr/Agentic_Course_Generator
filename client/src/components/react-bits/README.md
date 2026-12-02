@@ -7,3 +7,5 @@ The components use this repository’s existing Framer Motion runtime. App-level
 [Crystalized Ball](https://www.reactbits.dev/animations/crystalized-ball) uses the supplied JavaScript and CSS source and OGL. Local changes cap rendering resolution and let the hero show its static fallback when WebGL is unavailable or the context is lost.
 
 [Glitch Text](https://reactbits.dev/text-animations/glitch-text) uses the supplied JavaScript and CSS source. The root uses an inline element for heading markup and observes changes to the browser motion preference.
+
+Circular Carousel uses the supplied JavaScript and CSS source with custom card rendering and explicit navigation controls for the landing page features.

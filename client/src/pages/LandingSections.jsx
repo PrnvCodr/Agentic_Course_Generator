@@ -1,5 +1,5 @@
 import { AudioLines, BookOpen, BrainCircuit, CheckCircle2, ChartNoAxesCombined, Database, FileText, Layers, MessageSquare, Sparkles, Code2, Network, Leaf, Box, Workflow } from 'lucide-react'
-import MagicBento from '../components/react-bits/MagicBento/MagicBento'
+import CircularCarousel from '../components/react-bits/CircularCarousel/CircularCarousel'
 import Stepper, { Step } from '../components/react-bits/Stepper/Stepper'
 import LogoLoop from '../components/react-bits/LogoLoop/LogoLoop'
 import AnimatedContent from '../components/react-bits/AnimatedContent/AnimatedContent'
@@ -9,18 +9,21 @@ import Magnet from '../components/react-bits/Magnet/Magnet'
 import { useMotionEffects } from '../hooks/useMotionEffects'
 
 const features = [
-  { title: 'Multi-agent course design', description: 'Specialized agents research your topic, design lessons and check the result.', Icon: BrainCircuit, colSpan: 2 },
-  { title: 'Source-grounded retrieval', description: 'Hybrid search finds supporting excerpts in your course material.', Icon: Database },
-  { title: 'AI tutor', description: 'Ask questions in context and inspect the citations behind each answer.', Icon: MessageSquare },
-  { title: 'Document knowledge base', description: 'Upload PDFs, Markdown and text files to build your own reference library.', Icon: FileText },
-  { title: 'Personalized study', description: 'Get a next-lesson recommendation from your course progress and quiz results.', Icon: Sparkles },
-  { title: 'Practice quizzes', description: 'Check comprehension with interactive questions and explanations.', Icon: CheckCircle2 },
-  { title: 'Learning progress', description: 'Keep your place and track which lessons you finish.', Icon: ChartNoAxesCombined },
-  { title: 'Hinglish narration', description: 'Listen to translated lesson text through your browser.', Icon: AudioLines, colSpan: 2 },
+  { title: 'Multi-agent course design', subtitle: 'Specialized agents research your topic, design lessons and check the result.', Icon: BrainCircuit },
+  { title: 'Source-grounded retrieval', subtitle: 'Hybrid search finds supporting excerpts in your course material.', Icon: Database },
+  { title: 'AI tutor', subtitle: 'Ask questions in context and inspect the citations behind each answer.', Icon: MessageSquare },
+  { title: 'Document knowledge base', subtitle: 'Upload PDFs, Markdown and text files to build your own reference library.', Icon: FileText },
+  { title: 'Personalized study', subtitle: 'Get a next-lesson recommendation from your course progress and quiz results.', Icon: Sparkles },
+  { title: 'Practice quizzes', subtitle: 'Check comprehension with interactive questions and explanations.', Icon: CheckCircle2 },
+  { title: 'Learning progress', subtitle: 'Keep your place and track which lessons you finish.', Icon: ChartNoAxesCombined },
+  { title: 'Hinglish narration', subtitle: 'Listen to translated lesson text through your browser.', Icon: AudioLines },
 ]
-const items = features.map(({ Icon, ...feature }) => ({
-  ...feature, id: feature.title, icon: <Icon aria-hidden="true" size={22} />,
-}))
+const renderFeature = ({ Icon, title }) => (
+  <div className="feature-carousel-card">
+    <Icon size={72} strokeWidth={1.35} />
+    <span>{title}</span>
+  </div>
+)
 const steps = [
   ['Choose a starting point', 'Enter a topic or upload learning material into a private course workspace.'],
   ['Build your curriculum', 'The agents research, organize lessons and validate supporting citations.'],
@@ -36,7 +39,27 @@ export default function LandingSections({ onBegin }) {
     <section id="features" className="public-section">
       <p className="eyebrow">The platform</p>
       <h2>Everything you need to learn deeply.</h2>
-      <MagicBento items={items} className="feature-bento" columns={4} rowHeight={175} gap={12} glowColor="#FF6B00" enableSpotlight={effects} enableBorderGlow={effects} intro={false} clickEffect={false} textAutoHide={false} disableAnimations={!effects} />
+      <div className="feature-carousel">
+        <CircularCarousel
+          items={features}
+          renderCard={renderFeature}
+          ariaLabel="Platform features"
+          preset="cylinder"
+          intro={effects ? 'rise' : 'none'}
+          autoplay="off"
+          cardWidth={260}
+          aspectRatio={1.06}
+          gap={30}
+          curve={0}
+          tilt={-12}
+          depthFade={0.38}
+          fadeColor="var(--bg-base)"
+          cornerRadius={22}
+          captions
+          captionSpace={158}
+          navigation
+        />
+      </div>
     </section>
     <section className="public-section public-workflow" id="workflow">
       <div><p className="eyebrow">How it works</p><h2>Start with a question. Finish with a plan.</h2><p>Choose a step to see how a topic becomes a course.</p></div>

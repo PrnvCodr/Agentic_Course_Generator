@@ -35,7 +35,7 @@ The Vite application uses a public landing route, a collapsible workspace shell,
 | Area | Official JavaScript/CSS components |
 | --- | --- |
 | Landing navigation and hero | Pill Nav, Staggered Menu, Gradient Text, Glitch Text, Rotating Text, Text Type, Border Glow, Crystalized Ball |
-| Features and onboarding | Magic Bento, Stepper, Logo Loop, Animated Content, Blur Text, Glare Hover, Magnet |
+| Features and onboarding | Circular Carousel, Stepper, Logo Loop, Animated Content, Blur Text, Glare Hover, Magnet |
 | Workspace and library | Spotlight Card, Fade Content, Count Up, Animated List |
 | Generation and tutor | Star Border, Shiny Text, Decrypted Text, plus shared Border Glow and Animated List |
 
