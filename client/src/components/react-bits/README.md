@@ -9,3 +9,5 @@ The components use this repository’s existing Framer Motion runtime. App-level
 [Glitch Text](https://reactbits.dev/text-animations/glitch-text) uses the supplied JavaScript and CSS source. The root uses an inline element for heading markup and observes changes to the browser motion preference.
 
 Circular Carousel uses the supplied JavaScript and CSS source with custom card rendering and explicit navigation controls for the landing page features.
+
+Accordion Gallery uses the supplied JavaScript and CSS source with keyboard navigation, reduced-motion support and responsive orientation for the course workflow.

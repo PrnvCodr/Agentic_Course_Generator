@@ -131,8 +131,25 @@
   color: var(--accent-ink);
 }
 .feature-carousel .circular-carousel__count { color: var(--text-secondary); opacity: 1; }
-.public-workflow { display:grid;grid-template-columns: .95fr 1.05fr;align-items:center;gap:32px; }
-.workflow-step { min-height:106px; }.workflow-step h3 {font-size:1.2rem;margin:8px 0;}
+.public-workflow { display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:32px; }
+.workflow-start { margin-top:18px; }
+.workflow-gallery { min-width:0; }
+.workflow-gallery .accordion-gallery--vertical .ag-panel:not(.ag-panel--active) .ag-panel__label {
+  inset-block: 0;
+}
+.workflow-gallery .accordion-gallery--vertical .ag-panel:not(.ag-panel--active) .ag-panel__bar {
+  background: #e8dcc8;
+  box-shadow: none;
+}
+.workflow-gallery .accordion-gallery--vertical .ag-panel:not(.ag-panel--active) .ag-panel__overlay {
+  background: rgba(10, 10, 8, .64);
+}
+.workflow-gallery-detail {
+  min-height: 3em;
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
 .tech-section > h2 {font-size:1rem;letter-spacing:0;text-align:center;max-width:none;}
 .static-stack {display:flex;justify-content:center;flex-wrap:wrap;gap:20px;}
 .stack-logo {display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--text-secondary);font-weight:650;}

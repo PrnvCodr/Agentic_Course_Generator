@@ -30,12 +30,14 @@ function subscribeMobile(callback) {
   return () => media.removeEventListener('change', callback)
 }
 
+const hasDeferredHash = () => ['#features', '#workflow'].includes(window.location.hash)
+
 function DeferredSections({ onBegin }) {
   const node = useRef(null)
-  const [ready, setReady] = useState(() => window.location.hash === '#features')
+  const [ready, setReady] = useState(hasDeferredHash)
   useEffect(() => {
     if (!node.current || ready) return
-    const followHash = () => { if (window.location.hash === '#features') setReady(true) }
+    const followHash = () => { if (hasDeferredHash()) setReady(true) }
     const watch = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) setReady(true)
     }, { rootMargin: '160px' })

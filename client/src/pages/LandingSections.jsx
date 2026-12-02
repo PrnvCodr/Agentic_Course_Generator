@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AudioLines, BookOpen, BrainCircuit, CheckCircle2, ChartNoAxesCombined, Database, FileText, Layers, MessageSquare, Sparkles, Code2, Network, Leaf, Box, Workflow } from 'lucide-react'
 import CircularCarousel from '../components/react-bits/CircularCarousel/CircularCarousel'
-import Stepper, { Step } from '../components/react-bits/Stepper/Stepper'
+import AccordionGallery from '../components/react-bits/AccordionGallery/AccordionGallery'
 import LogoLoop from '../components/react-bits/LogoLoop/LogoLoop'
 import AnimatedContent from '../components/react-bits/AnimatedContent/AnimatedContent'
 import BlurText from '../components/react-bits/BlurText/BlurText'
@@ -25,16 +26,31 @@ const renderFeature = ({ Icon, title }) => (
   </div>
 )
 const steps = [
-  ['Choose a starting point', 'Enter a topic or upload learning material into a private course workspace.'],
-  ['Build your curriculum', 'The agents research, organize lessons and validate supporting citations.'],
-  ['Work through the lessons', 'Read explanations, explore examples and save your progress.'],
-  ['Test what you learned', 'Take a quiz or ask your course tutor for a grounded explanation.'],
+  { image: '/workflow/topic.jpg', label: 'Choose a starting point', detail: 'Enter a topic or upload learning material into a private course workspace.' },
+  { image: '/workflow/curriculum.jpg', label: 'Build your curriculum', detail: 'The agents research, organize lessons and validate supporting citations.' },
+  { image: '/workflow/lessons.jpg', label: 'Work through the lessons', detail: 'Read explanations, explore examples and save your progress.' },
+  { image: '/workflow/practice.jpg', label: 'Test what you learned', detail: 'Take a quiz or ask your course tutor for a grounded explanation.' },
 ]
+const workflowQuery = '(max-width: 560px)'
+const isNarrowWorkflow = () => matchMedia(workflowQuery).matches
+function subscribeWorkflow(callback) {
+  const media = matchMedia(workflowQuery)
+  media.addEventListener('change', callback)
+  return () => media.removeEventListener('change', callback)
+}
 const tech = [[Code2,'React'],[Box,'Node.js'],[Workflow,'LangGraph'],[Network,'LangChain'],[Leaf,'MongoDB'],[Database,'Qdrant'],[Layers,'Redis'],[BookOpen,'MCP']]
 const logos = tech.map(([Icon, name]) => ({ title: name, node: <span className="stack-logo"><Icon size={19} aria-hidden="true" />{name}</span> }))
 
 export default function LandingSections({ onBegin }) {
   const effects = useMotionEffects()
+  const workflow = useRef(null)
+  const narrowWorkflow = useSyncExternalStore(subscribeWorkflow, isNarrowWorkflow)
+  const [activeStep, setActiveStep] = useState(0)
+
+  useEffect(() => {
+    if (window.location.hash === '#workflow') workflow.current?.scrollIntoView({ behavior: 'instant' })
+  }, [])
+
   return <div className="public-lower">
     <section id="features" className="public-section">
       <p className="eyebrow">The platform</p>
@@ -61,11 +77,31 @@ export default function LandingSections({ onBegin }) {
         />
       </div>
     </section>
-    <section className="public-section public-workflow" id="workflow">
-      <div><p className="eyebrow">How it works</p><h2>Start with a question. Finish with a plan.</h2><p>Choose a step to see how a topic becomes a course.</p></div>
-      <Stepper width="100%" accentColor="#C5F500" transition={effects ? 'slide' : 'none'} completeButtonText="Review steps" completedContent={<p>Ready to try it? <a href="#start">Start with a topic</a>.</p>}>
-        {steps.map(([title, detail]) => <Step key={title} title={title}><div className="workflow-step"><h3>{title}</h3><p>{detail}</p></div></Step>)}
-      </Stepper>
+    <section ref={workflow} className="public-section public-workflow" id="workflow">
+      <div>
+        <p className="eyebrow">How it works</p>
+        <h2>Start with a question. Finish with a plan.</h2>
+        <p>Choose a step to see how a topic becomes a course.</p>
+        <a className="btn btn-secondary workflow-start" href="#start">Start with a topic</a>
+      </div>
+      <div className="workflow-gallery">
+        <AccordionGallery
+          items={steps}
+          defaultIndex={0}
+          ariaLabel="Course workflow"
+          accentColor="#C5F500"
+          overlayColor="#0A0A08"
+          expandRatio={0.56}
+          gap={8}
+          height={narrowWorkflow ? 232 : 348}
+          orientation={narrowWorkflow ? 'vertical' : 'horizontal'}
+          showCollapsedLabels={narrowWorkflow}
+          tilt={narrowWorkflow ? 0 : 5}
+          parallax={0.3}
+          onChange={setActiveStep}
+        />
+        <p className="workflow-gallery-detail" aria-live="polite">{steps[activeStep].detail}</p>
+      </div>
     </section>
     <section className="public-section tech-section">
       <h2>Built with</h2>
