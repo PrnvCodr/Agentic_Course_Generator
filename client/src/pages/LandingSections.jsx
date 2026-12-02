@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { AudioLines, BookOpen, BrainCircuit, CheckCircle2, ChartNoAxesCombined, Database, FileText, Layers, MessageSquare, Sparkles, Code2, Network, Leaf, Box, Workflow } from 'lucide-react'
 import CircularCarousel from '../components/react-bits/CircularCarousel/CircularCarousel'
 import AccordionGallery from '../components/react-bits/AccordionGallery/AccordionGallery'
@@ -43,12 +43,14 @@ const logos = tech.map(([Icon, name]) => ({ title: name, node: <span className="
 
 export default function LandingSections({ onBegin }) {
   const effects = useMotionEffects()
-  const workflow = useRef(null)
   const narrowWorkflow = useSyncExternalStore(subscribeWorkflow, isNarrowWorkflow)
   const [activeStep, setActiveStep] = useState(0)
 
   useEffect(() => {
-    if (window.location.hash === '#workflow') workflow.current?.scrollIntoView({ behavior: 'instant' })
+    const hash = window.location.hash
+    if (hash === '#features' || hash === '#workflow') {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+    }
   }, [])
 
   return <div className="public-lower">
@@ -77,7 +79,7 @@ export default function LandingSections({ onBegin }) {
         />
       </div>
     </section>
-    <section ref={workflow} className="public-section public-workflow" id="workflow">
+    <section className="public-section public-workflow" id="workflow">
       <div>
         <p className="eyebrow">How it works</p>
         <h2>Start with a question. Finish with a plan.</h2>

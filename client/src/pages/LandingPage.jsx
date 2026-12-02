@@ -4,7 +4,7 @@ import { ArrowUpRight, BookOpen, BrainCircuit, FileText, Sparkles } from 'lucide
 import { useAuth } from '../hooks/useAuth'
 import { useMotionEffects } from '../hooks/useMotionEffects'
 import { useTheme } from '../context/ThemeContext'
-import PillNav from '../components/react-bits/PillNav/PillNav'
+import GooeyNav from '../components/react-bits/GooeyNav/GooeyNav'
 import RotatingText from '../components/react-bits/RotatingText/RotatingText'
 import GradientText from '../components/react-bits/GradientText/GradientText'
 import GlitchText from '../components/react-bits/GlitchText/GlitchText'
@@ -31,6 +31,18 @@ function subscribeMobile(callback) {
 }
 
 const hasDeferredHash = () => ['#features', '#workflow'].includes(window.location.hash)
+const getNavIndex = () => window.location.hash === '#features' ? 1 : 0
+function subscribeNavHash(callback) {
+  window.addEventListener('hashchange', callback)
+  return () => window.removeEventListener('hashchange', callback)
+}
+const navColors = ['#C5F500', '#E6FC86', '#9FCB00']
+const navTheme = {
+  '--gn-frame': 'var(--bg-glass)',
+  '--gn-frame-edge': 'var(--border-normal)',
+  '--gn-ink': 'var(--text-primary)',
+  '--gn-muted': 'var(--text-secondary)',
+}
 
 function DeferredSections({ onBegin }) {
   const node = useRef(null)
@@ -56,6 +68,7 @@ export default function LandingPage() {
   const reducedMotion = useReducedMotion()
   const effects = useMotionEffects()
   const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, () => false)
+  const navIndex = useSyncExternalStore(subscribeNavHash, getNavIndex, () => 0)
   const [topic, setTopic] = useState('')
   const [error, setError] = useState(() => new URLSearchParams(window.location.search).has('error') ? 'Sign-in was interrupted. Please try again.' : '')
   const [redirecting, setRedirecting] = useState(false)
@@ -73,7 +86,18 @@ export default function LandingPage() {
   return <div className="public-site" id="top">
     <header className="public-header">
       <a className="wordmark" href="#top"><img src={logo} alt="" width="34" height="34" /><span>Text-to-Learn</span></a>
-      {!mobile && <PillNav items={links} className="public-pill" collapse="never" layout="center" intro={false} style={{ "--pn-tile": "var(--bg-elevated)", "--pn-strong": "var(--text-primary)", "--pn-ring": "var(--accent-ink)", "--pn-solid": "var(--bg-card)" }} surface="glass" barColor="var(--bg-card)" highlightColor="#C5F500" textColor="var(--text-secondary)" activeHref="#top" />}
+      {!mobile && <GooeyNav
+        items={links}
+        activeIndex={navIndex}
+        className="public-gooey-nav"
+        theme={theme}
+        style={navTheme}
+        color="#C5F500"
+        activeTextColor="#171A05"
+        colors={navColors}
+        particleCount={12}
+        spread={38}
+      />}
       <div className="public-nav-actions"><button className="btn btn-ghost" onClick={() => begin()}>Sign in</button><a className="btn btn-primary" href="#start">Get started <ArrowUpRight size={16} aria-hidden="true" /></a></div>
       {mobile && <div className="public-mobile"><Suspense fallback={<a className="btn btn-secondary" href="/demo">Demo</a>}><StaggeredMenu items={mobileLinks} logoUrl={logo} colors={['#241C0A', '#FF6B00']} accentColor="#C5F500" menuButtonColor="#E8DCC8" displaySocials={false} displayItemNumbering={false} /></Suspense></div>}
     </header>

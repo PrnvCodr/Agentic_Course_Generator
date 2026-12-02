@@ -11,3 +11,5 @@ The components use this repository’s existing Framer Motion runtime. App-level
 Circular Carousel uses the supplied JavaScript and CSS source with custom card rendering and explicit navigation controls for the landing page features.
 
 Accordion Gallery uses the supplied JavaScript and CSS source with keyboard navigation, reduced-motion support and responsive orientation for the course workflow.
+
+Gooey Nav uses the supplied JavaScript and CSS source with a fallback for unavailable WebGL and live updates to the browser motion preference.

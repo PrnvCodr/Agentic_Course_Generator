@@ -1,7 +1,8 @@
 .public-site { overflow-x:clip; --public-width: 1360px; margin: auto; padding: 0 clamp(20px, 4vw, 72px); max-width: 1660px; }
 .public-header { height: 88px; max-width: var(--public-width); margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--border-normal); }
 .public-nav-actions { display:flex; gap:10px; align-items:center; }
-.public-pill.pill-nav { width:auto; }
+.public-gooey-nav { z-index: 2; }
+.public-gooey-nav .gooey-nav__link { min-height: 44px; }
 .public-mobile { display: none; }
 .public-hero { max-width: var(--public-width); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .93fr); align-items:center; gap: clamp(30px,4vw,70px); padding: clamp(45px,7vw,110px) 0 48px; }
 .hero-copy h1 { font-size: clamp(3.15rem, 5.8vw, 6.65rem); line-height: .98; margin: 16px 0 23px; letter-spacing: -.075em; }
@@ -60,11 +61,7 @@
 .public-section > h2, .public-workflow h2 { font-size:clamp(2rem,4.5vw,3.95rem);line-height:1.02;letter-spacing:-.065em;margin:12px 0 27px;max-width:18ch; }
 .feature-carousel {
   height: clamp(350px, 45vw, 550px);
-  border: 1px solid var(--border-normal);
-  border-radius: clamp(18px, 3vw, 32px);
-  background: radial-gradient(ellipse at 50% 32%, var(--accent-subtle), transparent 65%), var(--bg-base);
 }
-.feature-carousel .circular-carousel { border-radius: inherit; }
 .feature-carousel-card {
   display: grid;
   grid-template-rows: 1fr auto;
@@ -160,7 +157,7 @@
 .public-footer nav {display:flex;flex-wrap:wrap;gap:18px;}
 .public-footer nav a {display:inline-flex;align-items:center;gap:5px;color:var(--text-secondary);}
 @media(max-width:900px) {
-  .public-pill.pill-nav,.public-nav-actions {display:none;}
+  .public-nav-actions {display:none;}
   .public-header {height:68px;}
   .public-mobile {display:block;position:relative;z-index:5;}
   .public-mobile .staggered-menu-header {position:relative;padding:0;}
