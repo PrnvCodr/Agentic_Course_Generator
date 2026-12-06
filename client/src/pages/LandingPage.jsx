@@ -8,6 +8,7 @@ import GooeyNav from '../components/react-bits/GooeyNav/GooeyNav'
 import RotatingText from '../components/react-bits/RotatingText/RotatingText'
 import GradientText from '../components/react-bits/GradientText/GradientText'
 import GlitchText from '../components/react-bits/GlitchText/GlitchText'
+import PromptBar from '../components/react-bits/PromptBar/PromptBar'
 import BorderGlow from '../components/react-bits/BorderGlow/BorderGlow'
 import logo from '../assets/logo.png'
 import './landing.css'
@@ -73,11 +74,10 @@ export default function LandingPage() {
   const [error, setError] = useState(() => new URLSearchParams(window.location.search).has('error') ? 'Sign-in was interrupted. Please try again.' : '')
   const [redirecting, setRedirecting] = useState(false)
 
-  async function begin(event) {
-    event?.preventDefault()
+  async function begin(value = topic.trim()) {
     if (redirecting) return
     setError('')
-    if (topic.trim().length >= 3) sessionStorage.setItem('ttl_topic_draft', topic.trim())
+    if (value.length >= 3) sessionStorage.setItem('ttl_topic_draft', value)
     setRedirecting(true)
     try { await safeLogin() }
     catch { setError('Sign-in is temporarily unavailable. Please try again.'); setRedirecting(false) }
@@ -114,12 +114,14 @@ export default function LandingPage() {
           <div className="hero-capabilities"><span className="signal" aria-hidden="true" />{effects ? <span aria-hidden="true"><RotatingText texts={capabilities} splitBy="words" rotationInterval={3500} staggerDuration={0.035} /></span> : capabilities[0]}</div>
           <div id="start" className="hero-start">
             <BorderGlow className="hero-prompt-frame" backgroundColor="var(--bg-card)" glowColor="25 100 65" colors={['#FF6B00','#C5F500','#D94F00']} borderRadius={19} fillOpacity={0.12} glowIntensity={0.35}>
-              <form className="hero-prompt" onSubmit={begin}>
+              <div className="hero-prompt">
                 <label htmlFor="landing-topic">What do you want to learn?</label>
-                <div className="hero-prompt-row"><input id="landing-topic" autoComplete="off" value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="Enter a topic" maxLength={200} minLength={3} /><button type="submit" className="btn btn-primary" disabled={redirecting}>{redirecting ? 'Opening sign-in…' : 'Start learning'}<ArrowUpRight size={17} aria-hidden="true" /></button></div>
-              </form>
+                <PromptBar id="landing-topic" value={topic} onValueChange={setTopic} placeholder="Enter a topic"
+                  width="100%" minLength={3} maxLength={200} maxRows={3} allowEmpty disabled={redirecting}
+                  sendLabel="Start learning" sendText={redirecting ? 'Opening sign-in…' : 'Start learning'} onSend={begin} />
+              </div>
             </BorderGlow>
-            <div className="hero-examples"><span>Try</span>{examples.map((example) => <button key={example} type="button" onClick={() => setTopic(example)}>{example}</button>)}</div>
+            <div className="hero-examples"><span>Try</span>{examples.map((example) => <button key={example} type="button" disabled={redirecting} onClick={() => setTopic(example)}>{example}</button>)}</div>
             {effects && <div className="hero-type" aria-hidden="true"><Suspense fallback={null}><TextType text={examples} prefix="Try a topic: " typingSpeed={41} pauseDuration={4200} startOnVisible /></Suspense></div>}
             {error && <p role="alert">{error}</p>}
           </div>

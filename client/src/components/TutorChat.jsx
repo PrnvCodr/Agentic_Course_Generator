@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { lazy, Suspense } from 'react'
-import { Copy, MessageSquare, Send, Square, X } from 'lucide-react'
+import { Copy, MessageSquare, X } from 'lucide-react'
 import BorderGlow from './react-bits/BorderGlow/BorderGlow'
+import PromptBar from './react-bits/PromptBar/PromptBar'
 import ShinyText from './react-bits/ShinyText/ShinyText'
 import AgentTimeline from './ui/AgentTimeline'
 import { useMotionEffects } from '../hooks/useMotionEffects'
@@ -10,7 +11,11 @@ import { isDemo } from '../utils/demo'
 import SourceCitations from './SourceCitations'
 
 const TutorMarkdown = lazy(() => import('./TutorMarkdown'))
-const suggestions = ['Explain the main idea', 'Give me a practical example', 'Quiz me on this topic']
+const tutorCommands = [
+  { key: 'explain', name: '/explain', description: 'Walk through the main idea', prompt: 'Explain the main idea' },
+  { key: 'example', name: '/example', description: 'See a practical example', prompt: 'Give me a practical example' },
+  { key: 'quiz', name: '/quiz', description: 'Practice with a question', prompt: 'Quiz me on this topic' },
+]
 
 export default function TutorChat({ courseId, lessonId }) {
   const [open, setOpen] = useState(false)
@@ -56,7 +61,7 @@ export default function TutorChat({ courseId, lessonId }) {
     setOpen(false)
   }
 
-  const send = async (value = input, retry = false) => {
+  const send = async (value, retry = false) => {
     const question = value.trim()
     if (!question || request.current) return
     const abort = new AbortController()
@@ -115,7 +120,7 @@ export default function TutorChat({ courseId, lessonId }) {
       {open && <div className="tutor-panel">
         <header className="tutor-panel-header"><span className="panel-icon"><MessageSquare size={19} aria-hidden="true" /></span><div><h2 id={`tutor-title-${lessonId || courseId}`}>{isDemo ? 'Sample tutor' : 'Course tutor'}</h2><p>{lessonId ? 'Ask about this lesson' : 'Ask about your course material'}</p></div><button type="button" className="icon-button" aria-label="Close tutor" onClick={close}><X size={19} aria-hidden="true" /></button></header>
         <div ref={scrollRef} className="tutor-transcript" role="log" aria-label="Tutor conversation">
-          {!messages.length && <div className="tutor-intro"><h3>What would you like to understand?</h3><div className="heading-actions">{suggestions.map((suggestion) => <button className="btn btn-secondary" type="button" key={suggestion} onClick={() => { setInput(suggestion); field.current?.focus() }}>{suggestion}</button>)}</div></div>}
+          {!messages.length && <div className="tutor-intro"><h3>What would you like to understand?</h3><div className="heading-actions">{tutorCommands.map(({ key, prompt }) => <button className="btn btn-secondary" type="button" key={key} onClick={() => { setInput(prompt); field.current?.focus() }}>{prompt}</button>)}</div></div>}
           {messages.map((message, index) => <article key={index} className={`chat-bubble ${message.role}`}>
             <strong className="chat-role">{message.role === 'user' ? 'You' : 'Tutor'}</strong>
             {message.role === 'user' ? <p>{message.content}</p> : <Suspense fallback={<p>{message.content}</p>}><TutorMarkdown>{message.content}</TutorMarkdown></Suspense>}
@@ -137,10 +142,12 @@ export default function TutorChat({ courseId, lessonId }) {
           </form>
         </details>}
         <BorderGlow className="tutor-input-shell" backgroundColor="var(--bg-card)" borderRadius={14} colors={['#FF6B00','#C5F500','#D94F00']} glowColor="25 100 65" glowIntensity={0.35} fillOpacity={0.1}>
-          <form className="tutor-composer" onSubmit={(event) => { event.preventDefault(); send() }}>
-            <input ref={field} aria-label="Question for tutor" value={input} onChange={(event) => setInput(event.target.value)} maxLength={2000} placeholder="Ask a question…" />
-            {loading ? <button type="button" className="btn btn-secondary" onClick={() => request.current?.abort()}><Square size={15} aria-hidden="true" />Stop</button> : <button type="submit" className="btn btn-primary" disabled={!input.trim()}><Send size={15} aria-hidden="true" />Send</button>}
-          </form>
+          <div className="tutor-composer">
+            <PromptBar inputRef={field} label="Question for tutor" value={input} onValueChange={setInput}
+              placeholder="Ask a question…" width="100%" maxLength={2000} commands={tutorCommands}
+              busy={loading} sendLabel="Send question" stopLabel="Stop response"
+              onSend={(question) => send(question)} onStop={() => request.current?.abort()} />
+          </div>
         </BorderGlow>
       </div>}
     </dialog>

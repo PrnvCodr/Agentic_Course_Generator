@@ -80,9 +80,7 @@ input:not([type=file]),textarea,select {font:inherit;max-width:100%;border:1px s
 .generator-form,.outline-panel,.studio-aside,.dash-next,.dash-status {padding:clamp(16px,2.8vw,32px);}
 .generator-form {display:grid;gap:11px;}
 .generator-form label {font-weight:720;}
-.generator-form textarea {width:100%;resize:vertical;min-height:96px;}
 .field-meta,.portfolio-meta {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:var(--text-secondary);font-size:.82rem;}
-.generator-form .generator-submit {min-height:44px;display:inline-flex;align-items:center;gap:8px;font-weight:700;}
 .generator-submit:disabled {opacity:.55;}
 .prompt-suggestions {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;color:var(--text-secondary);font-size:.86rem;}
 .prompt-suggestions button,.hero-examples button {background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--pane-stroke);border-radius:8px;}
@@ -205,8 +203,7 @@ input:not([type=file]),textarea,select {font:inherit;max-width:100%;border:1px s
 .tutor-feedback {color:var(--text-primary);padding:5px;border-left:3px solid var(--error);}
 .tutor-settings {font-size:.86rem;}
 .tutor-settings summary,.source-citations summary {cursor:pointer;font-weight:650;}
-.tutor-composer {display:flex;gap:7px;padding:7px;}
-.tutor-composer input {flex:1;min-width:0;}
+.tutor-composer {padding:7px;}
 .tutor-input-shell {width:100%;}
 .agent-timeline {border:1px solid var(--pane-stroke);border-radius:11px;padding:9px;}
 .agent-timeline summary {cursor:pointer;}
@@ -223,7 +220,7 @@ input:not([type=file]),textarea,select {font:inherit;max-width:100%;border:1px s
 .knowledge-header h2 {font-size:1.18rem;}
 .knowledge-header p,.knowledge-panel>p {font-size:.87rem;}
 .knowledge-upload,.knowledge-generation,.job-panel {display:grid;gap:9px;align-items:center;}
-.knowledge-generation label {display:grid;gap:6px;}
+.knowledge-generation label {font-weight:720;}
 .upload-drop {width:100%;min-width:0;min-height:140px;padding:14px;display:grid;place-items:center;gap:4px;text-align:center;background:var(--bg-base);border:1px dashed var(--border-accent);border-radius:12px;color:var(--text-primary);overflow-wrap:anywhere;}
 .upload-drop svg {color:var(--accent-ink);}
 .upload-drop span {font-size:.85rem;color:var(--text-secondary);}

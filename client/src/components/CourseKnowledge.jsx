@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, FolderOpen, UploadCloud } from 'lucide-react'
+import { Attachment01Icon } from '@hugeicons/core-free-icons'
+import PromptBar from './react-bits/PromptBar/PromptBar'
 import AgentTimeline, { JobState } from './ui/AgentTimeline'
 import { SectionReveal } from './ui/WorkspaceUI'
 import {
@@ -10,11 +12,16 @@ import {
 import SourceCitations from './SourceCitations'
 import TutorChat from './TutorChat'
 
+const sources = [
+  { key: 'file', name: 'Choose source document', description: 'PDF, TXT, or Markdown', icon: Attachment01Icon, attach: true },
+]
+
 const running = (state) => state === 'queued' || state === 'running'
 const indexing = (state) => state === 'queued' || state === 'indexing'
 
 export default function CourseKnowledge({ course, onUpdated }) {
   const id = course._id
+  const topicId = useId()
   const storageKey = `ttl_generation:${id}`
   const [jobId, setJobId] = useState(() => sessionStorage.getItem(storageKey))
   const [documents, setDocuments] = useState([])
@@ -32,7 +39,8 @@ export default function CourseKnowledge({ course, onUpdated }) {
   useEffect(() => () => operation.current?.abort(), [])
 
   const activeIndexing = documents.some((document) => indexing(document.status))
-  const activeGeneration = jobId && (!job || running(job.status))
+  const activeGeneration = Boolean(jobId && (!job || running(job.status)))
+  const hasReadyDocument = documents.some((document) => document.status === 'ready')
   useEffect(() => {
     const abort = new AbortController()
     const refresh = () => getDocuments(id, abort.signal).then(({ data }) => setDocuments(data.documents))
@@ -99,15 +107,22 @@ export default function CourseKnowledge({ course, onUpdated }) {
       } finally { setSent(null) }
     })
   }
-  const generate = (event) => {
-    event.preventDefault()
+  const generate = (value) => {
+    if (!hasReadyDocument || activeGeneration) return
     void run('Starting generation…', async (signal) => {
-      const { data } = await startGeneration(id, topic.trim(), signal)
+      const { data } = await startGeneration(id, value, signal)
       setJob(data.job)
       setJobId(data.job.id)
       sessionStorage.setItem(storageKey, data.job.id)
     })
   }
+
+  const cancel = () => run('Cancelling…', async () => {
+    await cancelGeneration(id, jobId)
+    setJob((current) => ({ ...current, status: 'cancelled' }))
+    sessionStorage.removeItem(storageKey)
+    setJobId(null)
+  })
 
   const filtered = documents.filter((document) => document.name.toLowerCase().includes(query.trim().toLowerCase()))
 
@@ -133,14 +148,18 @@ export default function CourseKnowledge({ course, onUpdated }) {
         <button type="button" className="btn btn-ghost" disabled={Boolean(busy) || indexing(document.status)} onClick={() => run('Deleting…', async () => { await deleteDocument(id, document.id); await refresh() })}>Delete</button></div>
       </li>
     ))}</ul> : <p>{documents.length ? 'No matching documents.' : 'Uploaded documents will appear here.'}</p>}
-    {course.draft && <form className="knowledge-generation" onSubmit={generate}>
-      <label>Course topic<input value={topic} required maxLength={200} minLength={3} onChange={(event) => setTopic(event.target.value)} /></label>
-      <button className="btn btn-primary" disabled={!documents.some((document) => document.status === 'ready') || Boolean(busy || activeGeneration)}>Generate curriculum</button>
-    </form>}
+    {course.draft && <div className="knowledge-generation">
+      <label htmlFor={topicId}>Course topic</label>
+      <PromptBar id={topicId} value={topic} onValueChange={setTopic} placeholder="What should this course cover?"
+        width="100%" minLength={3} maxLength={200} maxRows={3} sources={sources}
+        onAttach={() => { if (!busy) uploadField.current?.click() }}
+        disabled={!hasReadyDocument || Boolean(busy)} busy={activeGeneration}
+        sendLabel="Generate curriculum" sendText="Generate curriculum" onSend={generate}
+        stopLabel="Cancel generation" onStop={busy ? undefined : cancel} />
+    </div>}
     {course.draft && job && <SectionReveal><div className="job-panel" aria-live="polite">
       <p><JobState>{`Generation ${job.status}`}</JobState>{job.error ? ` · ${job.error}` : ''}</p>
       <AgentTimeline timeline={job.timeline} open />
-      {running(job.status) && <button className="btn btn-secondary" onClick={() => run('Cancelling…', async () => { await cancelGeneration(id, job.id); setJob((current) => ({ ...current, status: 'cancelled' })) })}>Cancel generation</button>}
       {job.course && <div><strong>{job.course.title}</strong><p>{job.course.description}</p><SourceCitations citations={job.course.citations} />
         <button className="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('Saving…', async () => {
           const { data } = await applyGeneration(id, job.id)

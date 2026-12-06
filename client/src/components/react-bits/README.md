@@ -13,3 +13,5 @@ Circular Carousel uses the supplied JavaScript and CSS source with custom card r
 Accordion Gallery uses the supplied JavaScript and CSS source with keyboard navigation, reduced-motion support and responsive orientation for the course workflow.
 
 Gooey Nav uses the supplied JavaScript and CSS source with a fallback for unavailable WebGL and live updates to the browser motion preference.
+
+PromptBar uses the supplied JavaScript and CSS source with controlled drafts, Text-to-Learn theme colors and the existing Framer Motion runtime.

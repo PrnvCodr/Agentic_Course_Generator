@@ -25,9 +25,6 @@
 .hero-prompt-frame { width:100%; }
 .hero-prompt { padding: 13px; display:grid; gap: 8px; }
 .hero-prompt label { color:var(--text-secondary); font-size:.9rem; font-weight:650; }
-.hero-prompt-row { display:flex; gap:8px; }
-.hero-prompt-row input { min-width:0; flex:1; }
-.hero-prompt-row button { white-space: nowrap; }
 .hero-examples { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:12px; color:var(--text-secondary); font-size:.82rem; }
 .hero-examples button { padding:5px 9px; min-height:30px; font-size:inherit; }
 .hero-type { min-height:20px; margin-top:7px; color:var(--text-secondary); font-size:.82rem; }
@@ -172,5 +169,4 @@
   .hero-figure {aspect-ratio:1.25;}
   .public-entry a {margin-left:0;}
 }
-@media(max-width:440px) { .hero-prompt-row {flex-direction:column;} .hero-prompt-row button{justify-content:center;} }
 @media(max-width:900px) { .public-mobile .sm-prelayers {overflow:clip;} }
