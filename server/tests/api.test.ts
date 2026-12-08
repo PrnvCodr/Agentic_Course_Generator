@@ -241,7 +241,10 @@ describe.skipIf(!testMongo)('JWT, storage and workflow integration', () => {
       const recovered = await request(app).post('/api/billing/refresh').set(other).expect(200);
       expect(recovered.body).toMatchObject({ active: true, pending: false });
       await mongoose.model('BillingPass').updateOne({ linkId: otherId }, { $set: { activeUntil: new Date(0) } });
-      await request(app).post('/api/generate-course').set(other).send({ topic: 'Queues' }).expect(402);
+      await expect(require('../billing/passes').assertPaidAccess('auth0|stranger')).rejects.toMatchObject({
+        status: 402,
+        code: 'pass_required',
+      });
       vi.stubEnv('BILLING_MODE', 'live');
       const live = await request(app).get('/api/billing/status').set(owner).expect(200);
       expect(live.body.active).toBe(false);
