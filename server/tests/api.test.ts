@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
@@ -16,7 +16,6 @@ const testMongo = process.env.TEST_MONGO_URI;
 it('serves health and rejects live, document and private course requests from guests', async () => {
   await request(app).get('/health').expect(200, { status: 'ok' });
   await request(app).post('/api/generate-course').send({ topic: 'Queues' }).expect(401);
-  await request(app).post('/api/billing/checkout').send({ amount: 1 }).expect(401);
   await request(app).get('/api/courses').set('X-Demo-Mode', '1').expect(401);
   await request(app).get('/api/courses/000000000000000000000001/documents').expect(401);
   await request(app).post('/api/generate-course').set('X-Demo-Mode', '1').send({ topic: 'Queues' }).expect(200);
@@ -176,80 +175,5 @@ describe.skipIf(!testMongo)('JWT, storage and workflow integration', () => {
     expect(JSON.stringify(error.body)).not.toContain('private upstream');
     await request(app).post('/api/tts').set(auth).send({ text: 'Try another translation.' }).expect(429);
     insufficientCredits = false;
-  });
-
-  it('grants an account-bound pass only after a verified full payment and handles webhook retries', async () => {
-    vi.stubEnv('BILLING_MODE', 'test');
-    vi.stubEnv('BILLING_PRICE_PAISE', '29900');
-    vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_example');
-    vi.stubEnv('RAZORPAY_KEY_SECRET', 'test-key');
-    vi.stubEnv('RAZORPAY_WEBHOOK_SECRET', 'test-webhook');
-    vi.stubEnv('AI_DAILY_REQUESTS_PER_USER', '12');
-    const owner = { Authorization: `Bearer ${ownerToken}` };
-    const other = { Authorization: `Bearer ${strangerToken}` };
-    const originalFetch = globalThis.fetch;
-    const links = new Map<string, Record<string, unknown>>();
-    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
-      const base = 'https://api.razorpay.com/v1/payment_links';
-      if (String(input) === base && init?.method === 'POST') {
-        const body = JSON.parse(String(init.body));
-        expect(body).toMatchObject({ amount: 29900, currency: 'INR', accept_partial: false });
-        const id = 'plink_CoursePass' + links.size;
-        const link = { ...body, id, short_url: 'https://rzp.io/rzp/' + id, status: 'created', amount_paid: 0 };
-        links.set(id, link);
-        return Response.json(link);
-      }
-      if (String(input).startsWith(base + '/')) return Response.json(links.get(String(input).slice(base.length + 1)));
-      return originalFetch(input, init);
-    });
-    try {
-      await request(app).get('/api/billing/plan').expect(200, { enabled: true, testMode: true, amount: 29900, currency: 'INR', days: 30 });
-      const blocked = await request(app).post('/api/generate-course').set(owner).send({ topic: 'Queues' }).expect(402);
-      expect(blocked.body.code).toBe('pass_required');
-      const checkout = () => request(app).post('/api/billing/checkout').set(owner).send({ amount: 1 });
-      const [first, second] = await Promise.all([checkout().expect(200), checkout().expect(200)]);
-      expect(first.body.url).toBe(second.body.url);
-      const id = first.body.url.split('/').at(-1);
-      const link = links.get(id)!;
-      const webhook = (payment: Record<string, unknown>, signed = true) => {
-        const body = JSON.stringify({ event: 'payment_link.paid', payload: { payment_link: { entity: payment } } });
-        const signature = createHmac('sha256', signed ? 'test-webhook' : 'wrong-key').update(body).digest('hex');
-        return request(app).post('/api/billing/webhook').set('X-Razorpay-Signature', signature).type('json').send(body);
-      };
-      const payment = { ...link, status: 'paid', amount_paid: 29900 };
-      await webhook(payment, false).expect(400);
-      await webhook({ ...payment, amount_paid: 1 }).expect(204);
-      const pending = await request(app).post('/api/billing/refresh').set(owner).send({ id, status: 'paid' }).expect(200);
-      expect(pending.body).toMatchObject({ active: false, pending: true });
-
-      await webhook(payment).expect(204);
-      const active = await request(app).get('/api/billing/status').set(owner).expect(200);
-      expect(active.body).toMatchObject({ active: true, pending: false });
-      expect(Date.parse(active.body.activeUntil) - Date.now()).toBeGreaterThan(29 * 86400000);
-      await webhook(payment).expect(204);
-      await request(app).get('/api/billing/status').set(owner).expect(200, active.body);
-      await request(app).get('/api/billing/status').set(other).expect(200, {
-        active: false, activeUntil: null, pending: false, pendingAmount: null,
-      });
-      await request(app).post('/api/generate-course').set(owner).send({ topic: 'Queues' }).expect(200);
-      await request(app).post('/api/generate-course').set(other).send({ topic: 'Queues' }).expect(402);
-
-      // Returning from checkout must also confirm payment if the webhook is delayed.
-      const otherCheckout = await request(app).post('/api/billing/checkout').set(other).expect(200);
-      const otherId = otherCheckout.body.url.split('/').at(-1);
-      links.set(otherId, { ...links.get(otherId), status: 'paid', amount_paid: 29900 });
-      const recovered = await request(app).post('/api/billing/refresh').set(other).expect(200);
-      expect(recovered.body).toMatchObject({ active: true, pending: false });
-      await mongoose.model('BillingPass').updateOne({ linkId: otherId }, { $set: { activeUntil: new Date(0) } });
-      await expect(require('../billing/passes').assertPaidAccess('auth0|stranger')).rejects.toMatchObject({
-        status: 402,
-        code: 'pass_required',
-      });
-      vi.stubEnv('BILLING_MODE', 'live');
-      const live = await request(app).get('/api/billing/status').set(owner).expect(200);
-      expect(live.body.active).toBe(false);
-    } finally {
-      vi.stubGlobal('fetch', originalFetch);
-    }
   });
 });

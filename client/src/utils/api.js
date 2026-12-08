@@ -34,7 +34,7 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     const message = err.response?.data?.error || err.message || 'Something went wrong'
-    return Promise.reject(Object.assign(new Error(message), { code: err.response?.data?.code }))
+    return Promise.reject(new Error(message))
   }
 )
 
@@ -63,11 +63,6 @@ export const updateLesson = (id, data) =>
 
 export const getYouTubeVideo = (query, signal) =>
   api.get('/api/youtube', { params: { query }, signal })
-
-export const getBillingPlan = (signal) => api.get('/api/billing/plan', { signal })
-export const getBillingStatus = (signal) => api.get('/api/billing/status', { signal })
-export const refreshBillingStatus = (signal) => api.post('/api/billing/refresh', undefined, { signal })
-export const startBillingCheckout = () => api.post('/api/billing/checkout')
 
 export const translateToHinglish = (text) =>
   isDemo ? Promise.resolve({ data: { hinglishText: text } }) : api.post('/api/tts', { text: text.slice(0, 2000) })

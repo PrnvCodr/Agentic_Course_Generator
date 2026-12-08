@@ -48,7 +48,6 @@ export default function App() {
               <Route path="/" element={isAuthenticated ? <HomePage /> : <LandingPage />} />
               <Route path="/demo" element={<HomePage />} />
               <Route path="/pricing" element={<PricingPage />} />
-              <Route path="/pricing/return" element={<PricingPage />} />
               <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
               <Route path="/course/:id" element={<ProtectedRoute><CoursePage /></ProtectedRoute>} />
