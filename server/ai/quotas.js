@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { createHash } = require('node:crypto');
 const { ApiError, aiEnabled, limit } = require('./provider.ts');
+const { assertPaidAccess } = require('../billing/passes');
 
 const { withinUserRate } = require('../infra/cache.ts');
 
@@ -31,6 +32,7 @@ async function reserveAI(req, res, next) {
     if (!aiEnabled() || mongoose.connection.readyState !== 1) {
       throw new ApiError(503, 'ai_disabled', 'Live AI is currently unavailable.');
     }
+    await assertPaidAccess(req.auth.payload.sub);
     if (!await withinUserRate(req.auth.payload.sub, limit('AI_USER_REQUESTS_PER_MINUTE', 6, 1, 60))) {
       throw new ApiError(429, 'ai_minute_limit', 'Too many AI requests. Try again in a minute.');
     }

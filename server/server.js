@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 const { startWorker, closeJobs } = require('./infra/jobs.ts');
 const { closeCache, warmCache } = require('./infra/cache.ts');
 const errorHandler = require('./middlewares/errorHandler');
+const billingRoutes = require('./routes/billingRoutes');
 
 const app = express();
 app.disable('x-powered-by');
@@ -15,6 +16,7 @@ if (process.env.RENDER === 'true') app.set('trust proxy', 1);
 app.use(helmet());
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((origin) => origin.trim());
 app.use(cors({ origin: (origin, done) => done(null, !origin || allowedOrigins.includes(origin)) }));
+app.post('/api/billing/webhook', express.raw({ type: 'application/json', limit: '150kb' }), billingRoutes.webhook);
 app.use(express.json({ limit: '150kb' }));
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
@@ -31,6 +33,7 @@ app.use(['/api/generate-course', '/api/generate-lesson', '/api/tutor', '/api/tts
   windowMs: 60_000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: 'Too many AI requests. Try again shortly.' },
 }));
+app.use('/api', billingRoutes.router);
 for (const name of ['course', 'document', 'generation', 'youtube', 'tts', 'progress', 'tutor']) {
   app.use('/api', require(`./routes/${name}Routes`));
 }

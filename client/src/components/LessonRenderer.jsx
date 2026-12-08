@@ -23,7 +23,7 @@ export default function LessonRenderer({ content = [], onQuizAnswer }) {
       case 'code':
         return <Suspense fallback={<pre><code>{block.text}</code></pre>}><CodeBlock language={block.language} code={block.text} /></Suspense>
       case 'video':
-        return <VideoBlock query={block.query || block.url} />
+        return <VideoBlock query={block.query} url={block.url} />
       case 'mcq':
         return <MCQBlock question={block.question} options={block.options} answer={block.answer} explanation={block.explanation} onAnswer={(correct) => onQuizAnswer?.(i, correct)} />
       default:

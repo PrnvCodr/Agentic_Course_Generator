@@ -14,6 +14,7 @@ const CoursesPage = lazy(() => import('./pages/CoursesPage'))
 const CoursePage = lazy(() => import('./pages/CoursePage'))
 const LessonPage = lazy(() => import('./pages/LessonPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const PricingPage = lazy(() => import('./pages/PricingPage'))
 
 function Busy({ label }) {
   return <div className="route-busy" role="status"><span className="spinner-inline" aria-hidden="true" />{label}</div>
@@ -46,6 +47,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={isAuthenticated ? <HomePage /> : <LandingPage />} />
               <Route path="/demo" element={<HomePage />} />
+              <Route path="/pricing" element={<PricingPage />} />
+              <Route path="/pricing/return" element={<PricingPage />} />
               <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
               <Route path="/course/:id" element={<ProtectedRoute><CoursePage /></ProtectedRoute>} />

@@ -1,132 +1,70 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { getYouTubeVideo } from '../../utils/api'
+import { demoVideoUrl, isDemo } from '../../utils/demo'
 
-export default function VideoBlock({ query }) {
-  const [videoData, setVideoData] = useState(null)
-  const [loading, setLoading] = useState(true)
+const videoIdPattern = /^[\w-]{11}$/
+const youtubeHosts = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com']
 
+function youtubeId(value, allowBareId = false) {
+  if (typeof value !== 'string') return null
+  if (allowBareId && videoIdPattern.test(value)) return value
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+    const [, page, id] = url.pathname.split('/')
+    const videoId = url.hostname === 'youtu.be' ? page : youtubeHosts.includes(url.hostname)
+      ? (page === 'watch' ? url.searchParams.get('v') : ['embed', 'shorts', 'live'].includes(page) ? id : null)
+      : null
+    return videoIdPattern.test(videoId || '') ? videoId : null
+  } catch {
+    return null
+  }
+}
+
+function Player({ id, title }) {
+  return <div className="video-iframe-wrap">
+    <iframe
+      src={`https://www.youtube-nocookie.com/embed/${id}`}
+      title={title || 'YouTube video resource'}
+      referrerPolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen
+      loading="lazy"
+    />
+  </div>
+}
+
+function VideoSearch({ query }) {
+  const [result, setResult] = useState(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    if (!query) { setLoading(false); return }
-    const fetch = async () => {
-      try {
-        const res = await getYouTubeVideo(query)
-        setVideoData(res.data)
-      } catch {
-        setVideoData({ fallback: true, searchUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}` })
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetch()
-  }, [query])
+    const controller = new AbortController()
+    getYouTubeVideo(query, controller.signal).then(({ data }) => {
+      if (!controller.signal.aborted) setResult({ id: youtubeId(data.videoId, true), title: data.title })
+    }).catch(() => {
+      if (!controller.signal.aborted) setResult({ failed: true })
+    })
+    return () => controller.abort()
+  }, [query, attempt])
 
-  return (
-    <div className="video-block">
-      <div className="video-block-header">
-        <span className="video-icon">▶</span>
-        <span className="video-label">Video Resource</span>
-        {query && <span className="text-muted text-xs">"{query}"</span>}
-      </div>
+  if (!result) return <div className="video-placeholder skeleton" role="status" aria-label="Loading video resource" />
+  if (result.id) return <Player id={result.id} title={result.title || query} />
+  return <div className="video-unavailable">
+    <p role="status">{result.failed ? 'The video search is temporarily unavailable.' : 'No embeddable video is available for this lesson.'}</p>
+    {result.failed && <button type="button" className="btn btn-secondary" onClick={() => { setResult(null); setAttempt(attempt + 1) }}>Try again</button>}
+  </div>
+}
 
-      {loading ? (
-        <div className="video-placeholder skeleton" />
-      ) : videoData?.embedUrl ? (
-        <div className="video-iframe-wrap">
-          <iframe
-            src={videoData.embedUrl}
-            title={videoData.title || query}
-            frameBorder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            loading="lazy"
-          />
-        </div>
-      ) : (
-        <a
-          href={videoData?.searchUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="video-fallback"
-        >
-          <span className="video-fallback-icon">▶</span>
-          <div>
-            <p className="video-fallback-title">Search on YouTube</p>
-            <p className="text-xs text-muted">{query}</p>
-          </div>
-          <span className="video-fallback-arrow">↗</span>
-        </a>
-      )}
-
-      <style>{`
-        .video-block {
-          border: 1px solid var(--border-subtle);
-          border-radius: var(--radius-lg);
-          overflow: hidden;
-          background: var(--bg-card);
-        }
-        .video-block-header {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 10px 16px;
-          background: var(--bg-elevated);
-          border-bottom: 1px solid var(--border-subtle);
-        }
-        .video-icon {
-          color: #ef4444;
-          font-size: 0.9rem;
-        }
-        .video-label {
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: var(--text-secondary);
-        }
-        .video-placeholder {
-          width: 100%;
-          aspect-ratio: 16/9;
-        }
-        .video-iframe-wrap {
-          position: relative;
-          aspect-ratio: 16/9;
-        }
-        .video-iframe-wrap iframe {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-        }
-        .video-fallback {
-          display: flex;
-          align-items: center;
-          gap: var(--space-md);
-          padding: var(--space-lg);
-          text-decoration: none;
-          transition: background var(--transition-fast);
-        }
-        .video-fallback:hover { background: var(--bg-elevated); }
-        .video-fallback-icon {
-          font-size: 1.5rem;
-          width: 48px;
-          height: 48px;
-          background: #ef4444;
-          border-radius: var(--radius-md);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          color: white;
-        }
-        .video-fallback-title {
-          font-size: 0.9rem;
-          font-weight: 600;
-          color: var(--text-primary);
-        }
-        .video-fallback-arrow {
-          margin-left: auto;
-          color: var(--text-muted);
-          font-size: 1rem;
-        }
-      `}</style>
+export default function VideoBlock({ query, url }) {
+  const legacyDemoVideo = isDemo && query === 'active recall study technique' ? demoVideoUrl : null
+  const queryId = youtubeId(query)
+  const id = youtubeId(url, true) || queryId || youtubeId(legacyDemoVideo)
+  return <section className="video-block" aria-label="Video resource">
+    <div className="video-block-header">
+      <span className="video-icon" aria-hidden="true">▶</span>
+      <span>Video resource</span>
     </div>
-  )
+    {id ? <Player id={id} title={query && !queryId ? query : undefined} /> :
+      query ? <VideoSearch key={query} query={query} /> : <p className="video-unavailable">No embeddable video is available for this lesson.</p>}
+  </section>
 }

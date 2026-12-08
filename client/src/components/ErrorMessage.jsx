@@ -1,10 +1,11 @@
-export default function ErrorMessage({ message, onRetry }) {
+export default function ErrorMessage({ message, onRetry, children }) {
   return (
     <div className="error-container animate-fade" role="alert">
       <div className="error-icon" aria-hidden="true">⚠</div>
       <div className="error-content">
         <h4 className="error-title">Something went wrong</h4>
         <p className="error-body">{message || 'An unexpected error occurred. Please try again.'}</p>
+        {children}
         {onRetry && (
           <button className="btn btn-secondary btn-sm" onClick={onRetry} style={{ marginTop: 12 }}>
             Try Again

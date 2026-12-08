@@ -43,7 +43,10 @@ export default function HomePage() {
         if (!controller.signal.aborted) setOutline({ ...data.course, prompt: topic })
       }
     } catch (failure) {
-      if (!controller.signal.aborted) setError(failure.message)
+      if (!controller.signal.aborted) {
+        if (failure.code === 'pass_required') sessionStorage.setItem('ttl_topic_draft', topic)
+        setError(failure)
+      }
     } finally {
       operation.current = null
       setBusy(false)
@@ -54,7 +57,7 @@ export default function HomePage() {
     setSaving(true)
     setError('')
     try { const course = await saveCourse(outline); navigate(`/course/${course._id}`) }
-    catch (failure) { setError(failure.message) }
+    catch (failure) { setError(failure) }
     finally { setSaving(false) }
   }
 
@@ -66,7 +69,7 @@ export default function HomePage() {
     <div className="generator-layout">
       <div className="generator-main">
         <PromptForm initialTopic={initialTopic} onGenerate={run} onWorkspace={!isDemo ? (topic) => run(topic, true) : undefined} loading={busy} onCancel={() => operation.current?.abort()} />
-        {error && <ErrorMessage message={error} />}
+        {error && <ErrorMessage message={error.message}>{error.code === 'pass_required' && <Link className="btn btn-secondary btn-sm" to="/pricing">View pricing</Link>}</ErrorMessage>}
         {outline && <SectionReveal><section className="pane outline-panel" aria-labelledby="outline-title">
           <p className="eyebrow">{isDemo ? 'Sample curriculum' : 'Course preview'}</p>
           <h2 id="outline-title">{outline.title}</h2><p>{outline.description}</p>

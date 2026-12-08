@@ -48,7 +48,7 @@ export default function LessonPage() {
           setLesson(ls)
         }
       } catch (err) {
-        if (active) setError(err.message)
+        if (active) setError(err)
       } finally {
         if (active) setLoading(false)
       }
@@ -67,7 +67,7 @@ export default function LessonPage() {
       setLesson({ ...generated, _id: ls._id })
       await saveLessonContent(courseId, ls._id, { content: generated.content, objectives: generated.objectives })
     } catch (err) {
-      setError(err.message)
+      setError(err)
     } finally {
       setGenerating(false)
     }
@@ -78,7 +78,6 @@ export default function LessonPage() {
     const mod = course.modules?.[mi]
     const ls = mod?.lessons?.[li]
     if (!mod || !ls) return
-    setLesson(null)
     await doGenerate(course, mod, ls)
   }
 
@@ -117,7 +116,11 @@ export default function LessonPage() {
   }, [quizResults])
 
   if (loading || generating) return <main className="page-container"><Skeleton label={generating ? 'Preparing lesson content' : 'Loading lesson'} rows={5} /></main>
-  if (error) return <main className="page-container"><ErrorMessage message={error} onRetry={course ? regenerate : undefined} /></main>
+  const passRequired = error?.code === 'pass_required'
+  const errorNotice = error && <ErrorMessage message={error.message} onRetry={course && !passRequired ? regenerate : undefined}>
+    {passRequired && <Link className="btn btn-secondary btn-sm" to="/pricing">View pricing</Link>}
+  </ErrorMessage>
+  if (error && !lesson) return <main className="page-container">{errorNotice}</main>
   if (!lesson) return null
 
   return (<div className="reader-layout">
@@ -133,6 +136,7 @@ export default function LessonPage() {
       </details>)}
     </aside>
     <main className="reader-main">
+      {errorNotice}
       <nav className="crumbs" aria-label="Breadcrumb"><Link to={`/course/${courseId}`}>Course overview</Link><span aria-hidden="true">/</span><span>{mod?.title}</span></nav>
       <header className="reader-heading"><p className="eyebrow">Lesson {li + 1} of {totalLessons}</p><h1>{lesson.title}</h1>
         <div className="heading-actions">

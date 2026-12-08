@@ -19,7 +19,7 @@ const TextType = lazy(() => import('../components/react-bits/TextType/TextType')
 const CrystalizedBall = lazy(() => import('../components/react-bits/CrystalizedBall/CrystalizedBall'))
 const capabilities = ['Build a course', 'Ask your AI tutor', 'Learn from your notes', 'Practice and review']
 const examples = ['System design fundamentals', 'React hooks', 'How neural networks learn']
-const links = [{ label: 'Home', href: '#top' }, { label: 'Features', href: '#features' }, { label: 'My Courses', href: '/courses' }, { label: 'Dashboard', href: '/dashboard' }]
+const links = [{ label: 'Home', href: '#top' }, { label: 'Features', href: '#features' }, { label: 'My Courses', href: '/courses' }, { label: 'Dashboard', href: '/dashboard' }, { label: 'Pricing', href: '/pricing' }]
 const mobileLinks = [...links, { label: 'Get started', href: '#start' }, { label: 'Sign in', href: '/courses' }, { label: 'Explore demo', href: '/demo' }]
   .map(({ label, href }) => ({ label, link: href }))
 

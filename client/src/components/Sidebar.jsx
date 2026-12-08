@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { BookOpen, Command, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Sun } from 'lucide-react'
+import { BookOpen, Command, CreditCard, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Sun } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../context/ThemeContext'
 import { leaveDemo } from '../utils/demo'
@@ -10,6 +10,7 @@ const links = [
   { label: 'Create course', to: '/', Icon: Plus },
   { label: 'My courses', to: '/courses', Icon: BookOpen },
   { label: 'Dashboard', to: '/dashboard', Icon: LayoutDashboard },
+  { label: 'Pricing', to: '/pricing', Icon: CreditCard },
 ]
 
 export default function Sidebar() {

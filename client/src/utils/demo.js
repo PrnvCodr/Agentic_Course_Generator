@@ -6,6 +6,7 @@ export const hasAuth = Boolean(
 
 if (window.location.pathname === '/demo') sessionStorage.setItem('ttl_demo', '1')
 export const isDemo = !hasAuth || sessionStorage.getItem('ttl_demo') === '1'
+export const demoVideoUrl = 'https://youtu.be/jfREWvtd_DM'
 
 export function leaveDemo() {
   sessionStorage.removeItem('ttl_demo')
@@ -31,7 +32,7 @@ export function demoLesson(title) {
       { type: 'heading', text: 'A simple way to learn' },
       { type: 'paragraph', text: 'Start with a small question, work through an example, then close your notes and explain the idea in your own words. This is a sample lesson for the demo.' },
       { type: 'code', language: 'javascript', text: 'const learningSteps = ["question", "example", "recall"];' },
-      { type: 'video', query: 'active recall study technique' },
+      { type: 'video', query: 'Retrieval Practice: A video for Students', url: demoVideoUrl },
       { type: 'mcq', question: 'Which step practices recall?', options: ['Copy a paragraph', 'Explain from memory', 'Skip the example', 'Read a heading'], answer: 1, explanation: 'Explaining from memory helps reveal what you can retrieve without your notes.' },
     ],
   }
