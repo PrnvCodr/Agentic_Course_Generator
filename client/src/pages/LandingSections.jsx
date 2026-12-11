@@ -1,109 +1,139 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { AudioLines, BookOpen, BrainCircuit, CheckCircle2, ChartNoAxesCombined, Database, FileText, Layers, MessageSquare, Sparkles, Code2, Network, Leaf, Box, Workflow } from 'lucide-react'
-import CircularCarousel from '../components/react-bits/CircularCarousel/CircularCarousel'
-import AccordionGallery from '../components/react-bits/AccordionGallery/AccordionGallery'
-import LogoLoop from '../components/react-bits/LogoLoop/LogoLoop'
-import { useMotionEffects } from '../hooks/useMotionEffects'
+import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowLeft, ArrowRight, AudioLines, BrainCircuit, ChartNoAxesCombined, CheckCircle2, Database, FileText, MessageSquare, Sparkles } from 'lucide-react'
 
-const features = [
-  { title: 'Multi-agent course design', subtitle: 'Specialized agents research your topic, design lessons and check the result.', Icon: BrainCircuit },
-  { title: 'Source-grounded retrieval', subtitle: 'Hybrid search finds supporting excerpts in your course material.', Icon: Database },
-  { title: 'AI tutor', subtitle: 'Ask questions in context and inspect the citations behind each answer.', Icon: MessageSquare },
-  { title: 'Document knowledge base', subtitle: 'Upload PDFs, Markdown and text files to build your own reference library.', Icon: FileText },
-  { title: 'Personalized study', subtitle: 'Get a next-lesson recommendation from your course progress and quiz results.', Icon: Sparkles },
-  { title: 'Practice quizzes', subtitle: 'Check comprehension with interactive questions and explanations.', Icon: CheckCircle2 },
-  { title: 'Learning progress', subtitle: 'Keep your place and track which lessons you finish.', Icon: ChartNoAxesCombined },
-  { title: 'Hinglish narration', subtitle: 'Listen to translated lesson text through your browser.', Icon: AudioLines },
+import AccordionGallery from '../components/react-bits/AccordionGallery/AccordionGallery'
+
+const FlexCarousel = lazy(() => import('../components/react-bits/FlexCarousel/FlexCarousel'))
+
+const featureGroups = [
+  {
+    src: '/features/course-planning.jpg',
+    alt: 'A hand writing in a planner beside a checklist',
+    title: 'Design your course',
+    features: [
+      { title: 'Multi-agent course design', description: 'Specialized agents research your topic, design lessons, and check the result.', Icon: BrainCircuit },
+      { title: 'Personalized study', description: 'Get a next-lesson recommendation based on your progress and quiz results.', Icon: Sparkles },
+    ],
+  },
+  {
+    src: '/features/study-sources.jpg',
+    alt: 'Open books, printed pages, and handwritten notes spread across a desk',
+    title: 'Study from your sources',
+    features: [
+      { title: 'Document knowledge base', description: 'Build a private reference library from PDFs, Markdown, and text files.', Icon: FileText },
+      { title: 'Source-grounded retrieval', description: 'Find supporting excerpts in your course material.', Icon: Database },
+    ],
+  },
+  {
+    src: '/features/tutoring.jpg',
+    alt: 'A tutor and a student working together at a laptop',
+    title: 'Learn with support',
+    features: [
+      { title: 'AI tutor', description: 'Ask a question about a lesson and inspect the citations behind each answer.', Icon: MessageSquare },
+      { title: 'Hinglish narration', description: 'Listen to translated lesson text through your browser.', Icon: AudioLines },
+    ],
+  },
+  {
+    src: '/features/practice-review.jpg',
+    alt: 'Students working through a workbook and taking notes on paper',
+    title: 'Practice and review',
+    features: [
+      { title: 'Practice quizzes', description: 'Check your understanding with interactive questions and explanations.', Icon: CheckCircle2 },
+      { title: 'Learning progress', description: 'Keep your place across lessons and see what you’ve finished.', Icon: ChartNoAxesCombined },
+    ],
+  },
 ]
-const renderFeature = ({ Icon, title }) => (
-  <div className="feature-carousel-card">
-    <Icon size={72} strokeWidth={1.35} />
-    <span>{title}</span>
-  </div>
-)
-const steps = [
-  { image: '/workflow/topic.jpg', label: 'Choose a starting point', detail: 'Enter a topic or upload learning material into a private course workspace.' },
-  { image: '/workflow/curriculum.jpg', label: 'Build your curriculum', detail: 'The agents research, organize lessons and validate supporting citations.' },
-  { image: '/workflow/lessons.jpg', label: 'Work through the lessons', detail: 'Read explanations, explore examples and save your progress.' },
-  { image: '/workflow/practice.jpg', label: 'Test what you learned', detail: 'Take a quiz or ask your course tutor for a grounded explanation.' },
-]
-const workflowQuery = '(max-width: 560px)'
-const isNarrowWorkflow = () => matchMedia(workflowQuery).matches
-function subscribeWorkflow(callback) {
-  const media = matchMedia(workflowQuery)
+
+const motionQuery = '(prefers-reduced-motion: reduce)'
+const reduceMotion = () => matchMedia(motionQuery).matches
+
+function subscribeMotion(callback) {
+  const media = matchMedia(motionQuery)
   media.addEventListener('change', callback)
   return () => media.removeEventListener('change', callback)
 }
-const tech = [[Code2,'React'],[Box,'Node.js'],[Workflow,'LangGraph'],[Network,'LangChain'],[Leaf,'MongoDB'],[Database,'Qdrant'],[Layers,'Redis'],[BookOpen,'MCP']]
-const logos = tech.map(([Icon, name]) => ({ title: name, node: <span className="stack-logo"><Icon size={19} aria-hidden="true" />{name}</span> }))
+
+const narrowWorkflowQuery = '(max-width: 700px)'
+const narrowWorkflow = () => matchMedia(narrowWorkflowQuery).matches
+
+function subscribeWorkflow(callback) {
+  const media = matchMedia(narrowWorkflowQuery)
+  media.addEventListener('change', callback)
+  return () => media.removeEventListener('change', callback)
+}
+
+const steps = [
+  { image: '/workflow/topic.jpg', label: 'Choose a starting point', detail: 'Enter a topic or upload material into a private course workspace.' },
+  { image: '/workflow/curriculum.jpg', label: 'Build your curriculum', detail: 'The agents research your topic, organize lessons, and validate supporting citations.' },
+  { image: '/workflow/lessons.jpg', label: 'Work through the lessons', detail: 'Read explanations, explore examples, and save your progress.' },
+  { image: '/workflow/practice.jpg', label: 'Test what you learned', detail: 'Take a quiz or ask your course tutor for a grounded explanation.' },
+]
+
+function FeatureCarousel() {
+  const [active, setActive] = useState(0)
+  const [webGL, setWebGL] = useState(null)
+  const navigation = useRef(null)
+  const reducedMotion = useSyncExternalStore(subscribeMotion, reduceMotion, () => true)
+  const current = featureGroups[active]
+  const showCanvas = !reducedMotion && webGL !== false
+  const showFallback = !showCanvas || webGL === null
+
+  function move(delta) {
+    if (showCanvas && navigation.current) navigation.current(delta)
+    else setActive((index) => (index + delta + featureGroups.length) % featureGroups.length)
+  }
+
+  return <div className="feature-showcase">
+    <div className="feature-stage">
+      {showFallback && <figure className="feature-static">
+        <img src={current.src} alt={current.alt} width="600" height="800" loading="lazy" />
+        <figcaption>{current.title}</figcaption>
+      </figure>}
+      {showCanvas && <Suspense fallback={null}>
+        <FlexCarousel items={featureGroups} ariaLabel="Study features" className="feature-carousel"
+          preset="liquid" intro="rise" fit="portrait" cardHeight={0.57} gap={14} radius={13}
+          bend={0.25} dispersion={0.16} captureWheel={false}
+          navigationRef={navigation} onChange={setActive} onAvailabilityChange={setWebGL} />
+      </Suspense>}
+    </div>
+
+    <div className="feature-detail">
+      <div className="feature-detail-heading">
+        <p aria-live={showFallback ? 'polite' : 'off'} aria-atomic="true">{current.title}</p>
+        <div className="feature-controls">
+          <button className="icon-button" type="button" aria-label="Previous study feature" onClick={() => move(-1)}><ArrowLeft size={18} aria-hidden="true" /></button>
+          <button className="icon-button" type="button" aria-label="Next study feature" onClick={() => move(1)}><ArrowRight size={18} aria-hidden="true" /></button>
+        </div>
+      </div>
+      <div className="feature-notes">
+        {current.features.map(({ title, description, Icon }) => <article key={title}>
+          <span className="panel-icon"><Icon size={21} strokeWidth={1.65} aria-hidden="true" /></span>
+          <div><h3>{title}</h3><p>{description}</p></div>
+        </article>)}
+      </div>
+    </div>
+  </div>
+}
 
 export default function LandingSections() {
-  const effects = useMotionEffects()
-  const narrowWorkflow = useSyncExternalStore(subscribeWorkflow, isNarrowWorkflow)
-  const [activeStep, setActiveStep] = useState(0)
+  const narrow = useSyncExternalStore(subscribeWorkflow, narrowWorkflow, () => false)
 
-  useEffect(() => {
-    const hash = window.location.hash
-    if (hash === '#features' || hash === '#workflow') {
-      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
-    }
-  }, [])
+  return <>
+    <section id="features" className="public-section" aria-labelledby="features-heading">
+      <h2 id="features-heading">Everything you need to study a topic</h2>
+      <FeatureCarousel />
+    </section>
 
-  return <div className="public-lower">
-    <section id="features" className="public-section">
-      <p className="eyebrow">The platform</p>
-      <h2>Everything you need to learn deeply.</h2>
-      <div className="feature-carousel">
-        <CircularCarousel
-          items={features}
-          renderCard={renderFeature}
-          ariaLabel="Platform features"
-          preset="cylinder"
-          intro={effects ? 'rise' : 'none'}
-          autoplay="off"
-          cardWidth={260}
-          aspectRatio={1.06}
-          gap={30}
-          curve={0}
-          tilt={-12}
-          depthFade={0.38}
-          fadeColor="var(--bg-base)"
-          cornerRadius={22}
-          captions
-          captionSpace={158}
-          navigation
-        />
+    <section id="workflow" className="public-section public-workflow" aria-labelledby="workflow-heading">
+      <div className="workflow-heading">
+        <h2 id="workflow-heading">From question to curriculum</h2>
+        <a className="btn btn-secondary" href="#start">Start with a topic</a>
       </div>
+      <AccordionGallery items={steps} defaultIndex={0} ariaLabel="Course workflow"
+        className="workflow-gallery" accentColor="#c0deca" overlayColor="#16231d" textColor="#fffdf5"
+        orientation={narrow ? 'vertical' : 'horizontal'} height={narrow ? 280 : 360}
+        expandRatio={narrow ? 0.48 : 0.51} gap={narrow ? 8 : 11} radius={14} tilt={narrow ? 0 : 5}
+        duration={0.48} parallax={0.3} showCollapsedLabels />
     </section>
-    <section className="public-section public-workflow" id="workflow">
-      <div>
-        <p className="eyebrow">How it works</p>
-        <h2>Start with a question. Finish with a plan.</h2>
-        <p>Choose a step to see how a topic becomes a course.</p>
-        <a className="btn btn-secondary workflow-start" href="#start">Start with a topic</a>
-      </div>
-      <div className="workflow-gallery">
-        <AccordionGallery
-          items={steps}
-          defaultIndex={0}
-          ariaLabel="Course workflow"
-          accentColor="#C5F500"
-          overlayColor="#0A0A08"
-          expandRatio={0.56}
-          gap={8}
-          height={narrowWorkflow ? 232 : 348}
-          orientation={narrowWorkflow ? 'vertical' : 'horizontal'}
-          showCollapsedLabels={narrowWorkflow}
-          tilt={narrowWorkflow ? 0 : 5}
-          parallax={0.3}
-          onChange={setActiveStep}
-        />
-        <p className="workflow-gallery-detail" aria-live="polite">{steps[activeStep].detail}</p>
-      </div>
-    </section>
-    <section className="public-section tech-section">
-      <h2>Built with</h2>
-      {effects ? <LogoLoop logos={logos} speed={38} logoHeight={25} gap={48} intro={false} fadeOut pauseOnHover draggable={false} ariaLabel="Technologies used in Text-to-Learn" /> : <div className="static-stack">{logos.map(({ title, node }) => <span key={title}>{node}</span>)}</div>}
-    </section>
-  </div>
+  </>
 }

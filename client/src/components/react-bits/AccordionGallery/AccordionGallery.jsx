@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useLayoutEffect, useState, useCallback } from 'react';
+import { useId, useRef, useLayoutEffect, useState, useCallback } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { gsap } from 'gsap';
 
@@ -38,6 +38,7 @@ const AccordionGallery = ({
   onChange,
   className = ''
 }) => {
+  const galleryId = useId();
   const rootRef = useRef(null);
   const panelRefs = useRef([]);
   const mediaRefs = useRef([]);
@@ -206,6 +207,7 @@ const AccordionGallery = ({
       {items.map((item, i) => {
         const isActive = i === active;
         const Tag = item.link ? 'a' : 'button';
+        const detailsId = item.detail ? `${galleryId}-step-${i}` : undefined;
         return (
           <Tag
             key={item.image}
@@ -219,7 +221,10 @@ const AccordionGallery = ({
             onFocus={e => { if (e.currentTarget.matches(':focus-visible')) activate(i); }}
             onKeyDown={e => handleKeyDown(i, e)}
             aria-current={item.link && isActive ? 'true' : undefined}
-            aria-pressed={item.link ? undefined : isActive}
+            aria-pressed={!item.link && !detailsId ? isActive : undefined}
+            aria-expanded={detailsId ? isActive : undefined}
+            aria-controls={detailsId}
+            aria-describedby={isActive ? detailsId : undefined}
             aria-label={item.label}
           >
             <span className="ag-panel__frame">
@@ -229,10 +234,11 @@ const AccordionGallery = ({
               <span className="ag-panel__overlay" aria-hidden="true" />
             </span>
             {showLabels && (
-              <span className="ag-panel__label" aria-hidden="true">
-                <span className="ag-panel__bar" ref={el => { barRefs.current[i] = el; }} />
+              <span className="ag-panel__label">
+                <span className="ag-panel__bar" aria-hidden="true" ref={el => { barRefs.current[i] = el; }} />
                 <span className="ag-panel__text" ref={el => { textRefs.current[i] = el; }}>
-                  {item.label}
+                  <span aria-hidden="true">{item.label}</span>
+                  {detailsId && <span className="ag-panel__detail" id={detailsId} hidden={!isActive}>{item.detail}</span>}
                 </span>
               </span>
             )}

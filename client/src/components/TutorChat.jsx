@@ -1,11 +1,9 @@
+import * as Dialog from '@radix-ui/react-dialog'
 import { useState, useRef, useEffect } from 'react'
 import { lazy, Suspense } from 'react'
 import { Copy, MessageSquare, X } from 'lucide-react'
-import BorderGlow from './react-bits/BorderGlow/BorderGlow'
-import PromptBar from './react-bits/PromptBar/PromptBar'
-import ShinyText from './react-bits/ShinyText/ShinyText'
+import PromptComposer from './ui/PromptComposer'
 import AgentTimeline from './ui/AgentTimeline'
-import { useMotionEffects } from '../hooks/useMotionEffects'
 import { deleteTutorMemory, getTutorMemory, streamTutor, updateTutorPreferences } from '../utils/api'
 import { isDemo } from '../utils/demo'
 import SourceCitations from './SourceCitations'
@@ -28,8 +26,6 @@ export default function TutorChat({ courseId, lessonId }) {
   const [preferences, setPreferences] = useState({ experience: 'beginner', style: 'examples' })
   const [retryQuestion, setRetryQuestion] = useState('')
   const [copied, setCopied] = useState(false)
-  const effects = useMotionEffects()
-  const dialog = useRef(null)
   const field = useRef(null)
   const scrollRef = useRef(null)
   const request = useRef(null)
@@ -39,11 +35,13 @@ export default function TutorChat({ courseId, lessonId }) {
   }, [messages, loading, draft, timeline])
 
   useEffect(() => () => request.current?.abort(), [])
-  useEffect(() => { if (open) field.current?.focus() }, [open])
 
-  const openChat = async () => {
-    dialog.current.showModal()
-    setOpen(true)
+  const onOpenChange = async (next) => {
+    setOpen(next)
+    if (!next) {
+      request.current?.abort()
+      return
+    }
     if (isDemo || messages.length || loading) return
     try {
       const { data } = await getTutorMemory(courseId)
@@ -53,12 +51,6 @@ export default function TutorChat({ courseId, lessonId }) {
       ]))
       if (data.preferences) setPreferences(data.preferences)
     } catch (failure) { setError(failure.message) }
-  }
-
-  const close = () => {
-    request.current?.abort()
-    dialog.current?.close()
-    setOpen(false)
   }
 
   const send = async (value, retry = false) => {
@@ -114,11 +106,17 @@ export default function TutorChat({ courseId, lessonId }) {
     catch { setError('Copy is unavailable in this browser.') }
   }
 
-  return <>
-    <button className="btn btn-secondary tutor-trigger-redesign" type="button" onClick={openChat}><MessageSquare size={17} aria-hidden="true" />Ask tutor</button>
-    <dialog className="tutor-dialog" ref={dialog} aria-labelledby={`tutor-title-${lessonId || courseId}`} onCancel={(event) => { event.preventDefault(); close() }} onClick={(event) => { if (event.target === dialog.current) close() }}>
-      {open && <div className="tutor-panel">
-        <header className="tutor-panel-header"><span className="panel-icon"><MessageSquare size={19} aria-hidden="true" /></span><div><h2 id={`tutor-title-${lessonId || courseId}`}>{isDemo ? 'Sample tutor' : 'Course tutor'}</h2><p>{lessonId ? 'Ask about this lesson' : 'Ask about your course material'}</p></div><button type="button" className="icon-button" aria-label="Close tutor" onClick={close}><X size={19} aria-hidden="true" /></button></header>
+  return <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Trigger asChild><button className="btn btn-secondary tutor-trigger-redesign" type="button"><MessageSquare size={17} aria-hidden="true" />Ask tutor</button></Dialog.Trigger>
+    <Dialog.Portal>
+      <Dialog.Overlay className="editorial-overlay" />
+      <Dialog.Content className="tutor-dialog" onOpenAutoFocus={(event) => { event.preventDefault(); field.current?.focus() }}>
+      <div className="tutor-panel">
+        <header className="tutor-panel-header">
+          <span className="panel-icon"><MessageSquare size={20} aria-hidden="true" /></span>
+          <div><Dialog.Title>{isDemo ? 'Sample tutor' : 'Course tutor'}</Dialog.Title><Dialog.Description>{isDemo ? 'Ask about this lesson' : 'Ask a question grounded in your course material'}</Dialog.Description></div>
+          <Dialog.Close asChild><button type="button" className="icon-button" aria-label="Close tutor"><X size={19} aria-hidden="true" /></button></Dialog.Close>
+        </header>
         <div ref={scrollRef} className="tutor-transcript" role="log" aria-label="Tutor conversation">
           {!messages.length && <div className="tutor-intro"><h3>What would you like to understand?</h3><div className="heading-actions">{tutorCommands.map(({ key, prompt }) => <button className="btn btn-secondary" type="button" key={key} onClick={() => { setInput(prompt); field.current?.focus() }}>{prompt}</button>)}</div></div>}
           {messages.map((message, index) => <article key={index} className={`chat-bubble ${message.role}`}>
@@ -128,7 +126,7 @@ export default function TutorChat({ courseId, lessonId }) {
             <SourceCitations citations={message.citations} />
             {message.role === 'assistant' && <button type="button" className="btn btn-ghost copy-response" aria-label="Copy response" onClick={() => copy(message.content)}><Copy size={15} aria-hidden="true" />Copy</button>}
           </article>)}
-          {loading && <div className="chat-bubble assistant">{draft || (effects ? <ShinyText text="Working on your answer…" color="#E8DCC8" shineColor="#C5F500" /> : 'Working on your answer…')}</div>}
+          {loading && <div className="chat-bubble assistant">{draft || 'Working on your answer…'}</div>}
           <AgentTimeline timeline={timeline} />
         </div>
         {copied && <span className="sr-only" role="status">Response copied</span>}
@@ -141,15 +139,14 @@ export default function TutorChat({ courseId, lessonId }) {
             <button type="submit" className="btn btn-secondary" disabled={loading}>Save preferences</button><button type="button" className="btn btn-ghost" onClick={clear} disabled={loading}>Clear memory</button>
           </form>
         </details>}
-        <BorderGlow className="tutor-input-shell" backgroundColor="var(--bg-card)" borderRadius={14} colors={['#FF6B00','#C5F500','#D94F00']} glowColor="25 100 65" glowIntensity={0.35} fillOpacity={0.1}>
-          <div className="tutor-composer">
-            <PromptBar inputRef={field} label="Question for tutor" value={input} onValueChange={setInput}
-              placeholder="Ask a question…" width="100%" maxLength={2000} commands={tutorCommands}
+        <div className="tutor-composer">
+            <PromptComposer inputRef={field} label="Question for tutor" value={input} onValueChange={setInput}
+              placeholder="Ask a question…" maxLength={2000} commands={tutorCommands}
               busy={loading} sendLabel="Send question" stopLabel="Stop response"
               onSend={(question) => send(question)} onStop={() => request.current?.abort()} />
-          </div>
-        </BorderGlow>
-      </div>}
-    </dialog>
-  </>
+        </div>
+      </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>
 }

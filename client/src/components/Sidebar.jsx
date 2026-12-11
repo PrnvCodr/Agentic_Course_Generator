@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { BookOpen, Command, CreditCard, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Sun } from 'lucide-react'
+import { Command, CreditCard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../context/ThemeContext'
 import { leaveDemo } from '../utils/demo'
-import logo from '../assets/logo.png'
+import { workspaceLinks } from '../utils/workspaceLinks'
+import BrandMark from './ui/BrandMark'
 
 const links = [
-  { label: 'Create course', to: '/', Icon: Plus },
-  { label: 'My courses', to: '/courses', Icon: BookOpen },
-  { label: 'Dashboard', to: '/dashboard', Icon: LayoutDashboard },
+  ...workspaceLinks,
   { label: 'Pricing', to: '/pricing', Icon: CreditCard },
 ]
 
@@ -27,12 +26,12 @@ export default function Sidebar() {
 
   return <div className={`workspace-nav ${collapsed ? 'is-compact' : ''}`}>
     <header className="workspace-topbar">
-      <Link to="/" className="wordmark"><img src={logo} alt="" width="31" height="31" />Text-to-Learn</Link>
+      <Link to="/" className="wordmark"><BrandMark size={31} />Text-to-Learn</Link>
       <button type="button" className="icon-button" aria-expanded={open} aria-controls="workspace-rail" aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen(!open)}><Menu size={21} aria-hidden="true" /></button>
     </header>
     {open && <button className="rail-backdrop" aria-label="Close navigation" onClick={close} />}
     <aside id="workspace-rail" className={`workspace-rail ${open ? 'is-open' : ''}`} onKeyDown={(event) => { if (event.key === 'Escape') close() }}>
-      <Link className="wordmark rail-brand" to="/" onClick={close} aria-label="Text-to-Learn home"><img src={logo} alt="" width="39" height="39" /><span>Text-to-Learn</span></Link>
+      <Link className="wordmark rail-brand" to="/" onClick={close} aria-label="Text-to-Learn home"><BrandMark size={39} animated /><span>Text-to-Learn</span></Link>
       <nav className="rail-links" aria-label="Workspace">
         {links.map(({ label, to, Icon }) => <NavLink key={to} to={to} end className="rail-link" onClick={close} title={collapsed ? label : undefined} aria-label={label}><Icon size={19} aria-hidden="true" /><span>{label}</span></NavLink>)}
       </nav>

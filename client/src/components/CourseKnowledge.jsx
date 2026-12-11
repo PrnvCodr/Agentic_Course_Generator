@@ -1,20 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, FolderOpen, UploadCloud } from 'lucide-react'
-import { Attachment01Icon } from '@hugeicons/core-free-icons'
-import PromptBar from './react-bits/PromptBar/PromptBar'
-import AgentTimeline, { JobState } from './ui/AgentTimeline'
-import { SectionReveal } from './ui/WorkspaceUI'
+import PromptComposer from './ui/PromptComposer'
+import AgentTimeline from './ui/AgentTimeline'
 import {
   applyGeneration, cancelGeneration, deleteDocument, getDocuments,
   getGeneration, getNextLesson, reindexDocument, startGeneration, uploadDocument,
 } from '../utils/api'
 import SourceCitations from './SourceCitations'
 import TutorChat from './TutorChat'
-
-const sources = [
-  { key: 'file', name: 'Choose source document', description: 'PDF, TXT, or Markdown', icon: Attachment01Icon, attach: true },
-]
 
 const running = (state) => state === 'queued' || state === 'running'
 const indexing = (state) => state === 'queued' || state === 'indexing'
@@ -150,15 +144,15 @@ export default function CourseKnowledge({ course, onUpdated }) {
     ))}</ul> : <p>{documents.length ? 'No matching documents.' : 'Uploaded documents will appear here.'}</p>}
     {course.draft && <div className="knowledge-generation">
       <label htmlFor={topicId}>Course topic</label>
-      <PromptBar id={topicId} value={topic} onValueChange={setTopic} placeholder="What should this course cover?"
-        width="100%" minLength={3} maxLength={200} maxRows={3} sources={sources}
+      <PromptComposer id={topicId} value={topic} onValueChange={setTopic} placeholder="What should this course cover?"
+        minLength={3} maxLength={200} maxRows={3}
         onAttach={() => { if (!busy) uploadField.current?.click() }}
         disabled={!hasReadyDocument || Boolean(busy)} busy={activeGeneration}
         sendLabel="Generate curriculum" sendText="Generate curriculum" onSend={generate}
         stopLabel="Cancel generation" onStop={busy ? undefined : cancel} />
     </div>}
-    {course.draft && job && <SectionReveal><div className="job-panel" aria-live="polite">
-      <p><JobState>{`Generation ${job.status}`}</JobState>{job.error ? ` · ${job.error}` : ''}</p>
+    {course.draft && job && <div className="job-panel" aria-live="polite">
+      <p><span className="job-state">{`Generation ${job.status}`}</span>{job.error ? ` · ${job.error}` : ''}</p>
       <AgentTimeline timeline={job.timeline} open />
       {job.course && <div><strong>{job.course.title}</strong><p>{job.course.description}</p><SourceCitations citations={job.course.citations} />
         <button className="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('Saving…', async () => {
@@ -166,7 +160,7 @@ export default function CourseKnowledge({ course, onUpdated }) {
           sessionStorage.removeItem(storageKey)
           onUpdated(data.course)
         })}>Use this curriculum</button></div>}
-    </div></SectionReveal>}
+    </div>}
     {busy && sent === null && <p role="status">{busy}</p>}
     {error && <p role="alert">{error}</p>}
   </section>

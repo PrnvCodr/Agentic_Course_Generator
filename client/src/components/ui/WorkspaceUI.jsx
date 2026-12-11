@@ -1,21 +1,6 @@
+import * as Progress from '@radix-ui/react-progress'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, Sparkles } from 'lucide-react'
-import SpotlightCard from '../react-bits/SpotlightCard/SpotlightCard'
-import FadeContent from '../react-bits/FadeContent/FadeContent'
-import { useMotionEffects } from '../../hooks/useMotionEffects'
-
-export function EffectPanel({ children, className = '' }) {
-  const effects = useMotionEffects()
-  if (!effects) return <div className={`pane ${className}`}>{children}</div>
-  return <SpotlightCard className={`pane ${className}`} spotlightColor="rgba(255, 107, 0, 0.16)" intensity={0.16} flare={false} proximity={0}>{children}</SpotlightCard>
-}
-
-export function SectionReveal({ children, className = '' }) {
-  const effects = useMotionEffects()
-  return effects
-    ? <FadeContent className={className} duration={0.35} initialOpacity={0.72}>{children}</FadeContent>
-    : <div className={className}>{children}</div>
-}
 
 export function PageHeading({ eyebrow, title, description, children }) {
   return <header className="workspace-heading">
@@ -32,7 +17,7 @@ export function EmptyPanel({ title, children, action, to = '/' }) {
 }
 
 export function ProgressMeter({ value, label }) {
-  return <div className="progress-meter"><progress max="100" value={value} aria-label={label} /><span>{value}%</span></div>
+  return <div className="progress-meter"><Progress.Root className="progress-track" value={value} aria-label={label}><Progress.Indicator className="progress-indicator" style={{ width: `${value}%` }} /></Progress.Root><span>{value}%</span></div>
 }
 
 export function CourseLink({ to, children, className = 'btn btn-secondary' }) {

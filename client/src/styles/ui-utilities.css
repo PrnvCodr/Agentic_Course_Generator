@@ -1,0 +1,8 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../App.jsx";
+@source "../components/ui/3d-card.jsx";
+@source "../components/ui/background-lines.jsx";
+@source "../pages/LandingPage.jsx";
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

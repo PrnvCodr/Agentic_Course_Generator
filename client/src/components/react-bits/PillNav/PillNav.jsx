@@ -139,6 +139,7 @@ const PillNav = ({
   logoAlt = 'Logo',
   logoHref = '#',
   items = DEFAULT_ITEMS,
+  mobileItems = [],
   activeHref,
   defaultActiveIndex = 0,
   onItemClick,
@@ -765,7 +766,7 @@ const PillNav = ({
                     item,
                     {
                       className: ITEM,
-                      'aria-current': index === activeIndex ? 'page' : undefined,
+                      'aria-current': index === activeIndex ? (item.href?.startsWith('#') ? 'location' : 'page') : undefined,
                       'aria-label': item.ariaLabel,
                       onClick: event => choose(item, index, event)
                     },
@@ -819,13 +820,13 @@ const PillNav = ({
       {collapsed && panelShown && (
         <div ref={panelRef} id={panelId} className={[PANEL, SURFACE].join(' ')}>
           <ul className={MENU}>
-            {items.map((item, index) => (
+            {[...items, ...mobileItems].map((item, index) => (
               <li key={`${item.label}-${index}`}>
                 {link(
                   item,
                   {
                     className: ROW,
-                    'aria-current': index === activeIndex ? 'page' : undefined,
+                    'aria-current': index === activeIndex ? (item.href?.startsWith('#') ? 'location' : 'page') : undefined,
                     tabIndex: open ? undefined : -1,
                     onClick: event => {
                       choose(item, index, event);

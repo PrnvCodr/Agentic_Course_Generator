@@ -1,3 +1,4 @@
+import * as Accordion from '@radix-ui/react-accordion'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BookOpen, Check, ChevronDown, Layers, Play } from 'lucide-react'
@@ -42,13 +43,15 @@ export default function CoursePage() {
     <div className="course-columns">
       <section className="course-curriculum" aria-labelledby="curriculum-heading"><h2 id="curriculum-heading">Curriculum</h2>
         {course.modules.length === 0 && <EmptyPanel title="No lessons yet">Generate a curriculum from the files in your knowledge base.</EmptyPanel>}
-        {course.modules.map((module, mi) => <details className="pane module-card" key={module._id || mi} open={mi === 0}>
-          <summary><span className="panel-icon"><Layers size={19} aria-hidden="true" /></span><span><strong>{module.title}</strong><small>{module.lessons?.length ?? 0} lessons</small></span><ChevronDown size={18} aria-hidden="true" /></summary>
-          <ul>{module.lessons?.map((lesson, li) => {
+        <Accordion.Root type="multiple" defaultValue={['module-0']}>
+        {course.modules.map((module, mi) => <Accordion.Item className="pane module-card" key={module._id || mi} value={`module-${mi}`}>
+          <Accordion.Header><Accordion.Trigger className="module-trigger"><span className="panel-icon"><Layers size={19} aria-hidden="true" /></span><span><strong>{module.title}</strong><small>{module.lessons?.length ?? 0} {module.lessons?.length === 1 ? 'lesson' : 'lessons'}</small></span><ChevronDown size={18} aria-hidden="true" /></Accordion.Trigger></Accordion.Header>
+          <Accordion.Content><ul>{module.lessons?.map((lesson, li) => {
             const done = progress.completedLessons.includes(`${mi}-${li}`)
             return <li key={lesson._id || li}><Link to={`/course/${id}/module/${mi}/lesson/${li}`}>{done ? <Check size={16} aria-label="Completed" /> : <Play size={14} aria-hidden="true" />}<span>{lesson.title}{lesson.objectives?.length ? <small>{lesson.objectives[0]}</small> : null}</span></Link></li>
-          })}</ul>
-        </details>)}
+          })}</ul></Accordion.Content>
+        </Accordion.Item>)}
+        </Accordion.Root>
       </section>
       {!isDemo && <CourseKnowledge key={id} course={course} onUpdated={setCourse} />}
     </div>

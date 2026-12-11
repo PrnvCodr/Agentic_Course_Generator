@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BookOpen, FileText, MessageSquare, Sparkles } from 'lucide-react'
 import PromptForm from '../components/PromptForm'
 import CourseCard from '../components/CourseCard'
-import { EmptyPanel, PageHeading, SectionReveal } from '../components/ui/WorkspaceUI'
+import { EmptyPanel, PageHeading } from '../components/ui/WorkspaceUI'
 import SourceCitations from '../components/SourceCitations'
 import ErrorMessage from '../components/ErrorMessage'
 import { createWorkspace, generateCourse } from '../utils/api'
@@ -67,12 +67,12 @@ export default function HomePage() {
       <div className="generator-main">
         <PromptForm initialTopic={initialTopic} onGenerate={run} onWorkspace={!isDemo ? (topic) => run(topic, true) : undefined} loading={busy} onCancel={() => operation.current?.abort()} />
         {error && <ErrorMessage message={error} />}
-        {outline && <SectionReveal><section className="pane outline-panel" aria-labelledby="outline-title">
+        {outline && <section className="pane outline-panel" aria-labelledby="outline-title">
           <p className="eyebrow">{isDemo ? 'Sample curriculum' : 'Course preview'}</p>
           <h2 id="outline-title">{outline.title}</h2><p>{outline.description}</p>
           <ol className="outline-modules">{outline.modules.map((module, index) => <li key={index}><strong>{module.title}</strong><span>{module.lessons.length} lessons</span></li>)}</ol>
           <SourceCitations citations={outline.citations} /><button type="button" className="btn btn-primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save course'}</button>
-        </section></SectionReveal>}
+        </section>}
       </div>
       <aside className="pane studio-aside"><h2>Ways to start</h2>
         <div><Sparkles aria-hidden="true" size={20} /><p><strong>Start with a topic</strong>Preview the curriculum before saving it.</p></div>

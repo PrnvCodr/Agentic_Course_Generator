@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Plus, Search } from 'lucide-react'
 import CourseCard from '../components/CourseCard'
 import ErrorMessage from '../components/ErrorMessage'
-import { EmptyPanel, PageHeading, SectionReveal, Skeleton } from '../components/ui/WorkspaceUI'
+import { EmptyPanel, PageHeading, Skeleton } from '../components/ui/WorkspaceUI'
 import { useCourseLibrary } from '../hooks/useCourseLibrary'
 import { useAllProgress } from '../hooks/useProgress'
 import { deleteCourse } from '../utils/library'
@@ -44,7 +44,7 @@ export default function CoursesPage() {
       <select aria-label="Filter by course status" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All statuses</option><option value="active">In progress</option><option value="new">Ready to start</option><option value="complete">Completed</option><option value="draft">Draft workspaces</option></select>
     </div>
     {loading ? <Skeleton label="Loading your courses" /> : error ? <ErrorMessage message={error} onRetry={retry} /> : filtered.length
-      ? <SectionReveal><div className="portfolio-grid">{filtered.map((course) => <CourseCard key={course._id} course={course} onDelete={(item) => { setActionError(''); setPending(item) }} />)}</div></SectionReveal>
+      ? <div className="portfolio-grid">{filtered.map((course) => <CourseCard key={course._id} course={course} onDelete={(item) => { setActionError(''); setPending(item) }} />)}</div>
       : courses.length ? <EmptyPanel title="No matching courses">Try a different search term or status.</EmptyPanel> : <EmptyPanel title="Your library is empty" action="Create a course">A saved course will appear here.</EmptyPanel>}
     <dialog ref={dialog} className="workspace-dialog" onCancel={(event) => { event.preventDefault(); if (!deleting) setPending(null) }} aria-labelledby="delete-course-title">
       <h2 id="delete-course-title">Delete this course?</h2><p>{pending?.title} and its saved learning data will be removed.</p>

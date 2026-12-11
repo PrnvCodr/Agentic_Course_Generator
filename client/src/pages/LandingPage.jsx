@@ -1,75 +1,46 @@
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, BookOpen, BrainCircuit, FileText, Sparkles } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
+import { ArrowDown, ArrowRight, BookOpen, Check } from 'lucide-react'
+import PillNav from '../components/react-bits/PillNav/PillNav'
 import { useAuth } from '../hooks/useAuth'
-import { useMotionEffects } from '../hooks/useMotionEffects'
 import { useTheme } from '../context/ThemeContext'
-import GooeyNav from '../components/react-bits/GooeyNav/GooeyNav'
-import RotatingText from '../components/react-bits/RotatingText/RotatingText'
-import GradientText from '../components/react-bits/GradientText/GradientText'
-import GlitchText from '../components/react-bits/GlitchText/GlitchText'
-import PromptBar from '../components/react-bits/PromptBar/PromptBar'
-import BorderGlow from '../components/react-bits/BorderGlow/BorderGlow'
-import logo from '../assets/logo.png'
+import PromptComposer from '../components/ui/PromptComposer'
+import LandingSections from './LandingSections'
+import { CardBody, CardContainer, CardItem } from '../components/ui/3d-card'
+import ThemeToggle from '../components/ui/ThemeToggle'
+import BrandMark from '../components/ui/BrandMark'
 import './landing.css'
 
-const StaggeredMenu = lazy(() => import('../components/react-bits/StaggeredMenu/StaggeredMenu'))
-const LandingSections = lazy(() => import('./LandingSections'))
-const TextType = lazy(() => import('../components/react-bits/TextType/TextType'))
-const CrystalizedBall = lazy(() => import('../components/react-bits/CrystalizedBall/CrystalizedBall'))
-const capabilities = ['Build a course', 'Ask your AI tutor', 'Learn from your notes', 'Practice and review']
-const examples = ['System design fundamentals', 'React hooks', 'How neural networks learn']
-const links = [{ label: 'Home', href: '#top' }, { label: 'Features', href: '#features' }, { label: 'My Courses', href: '/courses' }, { label: 'Dashboard', href: '/dashboard' }, { label: 'Pricing', href: '/pricing' }]
-const mobileLinks = [...links, { label: 'Get started', href: '#start' }, { label: 'Sign in', href: '/courses' }, { label: 'Explore demo', href: '/demo' }]
-  .map(({ label, href }) => ({ label, link: href }))
+const examples = ['System design', 'React hooks', 'Neural networks']
+const links = [
+  { label: 'Features', href: '#features' },
+  { label: 'How it works', href: '#workflow' },
+  { label: 'My courses', href: '/courses' },
+  { label: 'Pricing', href: '/pricing' },
+]
+const mobileLinks = [{ label: 'Try the demo', href: '/demo' }, { label: 'Sign in', action: 'sign-in' }]
 
-const mobileQuery = '(max-width: 900px)'
-const mobileSnapshot = () => matchMedia(mobileQuery).matches
-function subscribeMobile(callback) {
+const mobileQuery = '(max-width: 960px)'
+const isMobile = () => matchMedia(mobileQuery).matches
+const currentHash = () => window.location.hash
+
+function subscribeViewport(callback) {
   const media = matchMedia(mobileQuery)
   media.addEventListener('change', callback)
   return () => media.removeEventListener('change', callback)
 }
 
-const hasDeferredHash = () => ['#features', '#workflow'].includes(window.location.hash)
-const getNavIndex = () => window.location.hash === '#features' ? 1 : 0
-function subscribeNavHash(callback) {
+function subscribeHash(callback) {
   window.addEventListener('hashchange', callback)
   return () => window.removeEventListener('hashchange', callback)
 }
-const navColors = ['#C5F500', '#E6FC86', '#9FCB00']
-const navTheme = {
-  '--gn-frame': 'var(--bg-glass)',
-  '--gn-frame-edge': 'var(--border-normal)',
-  '--gn-ink': 'var(--text-primary)',
-  '--gn-muted': 'var(--text-secondary)',
-}
 
-function DeferredSections() {
-  const node = useRef(null)
-  const [ready, setReady] = useState(hasDeferredHash)
-  useEffect(() => {
-    if (!node.current || ready) return
-    const followHash = () => { if (hasDeferredHash()) setReady(true) }
-    const watch = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setReady(true)
-    }, { rootMargin: '160px' })
-    watch.observe(node.current)
-    window.addEventListener('hashchange', followHash)
-    return () => { watch.disconnect(); window.removeEventListener('hashchange', followHash) }
-  }, [ready])
-  return <div ref={node} className={ready ? undefined : 'public-lower-placeholder'} id={ready ? undefined : 'features'}>
-    {ready && <Suspense fallback={<div className="public-lower-placeholder" />}><LandingSections /></Suspense>}
-  </div>
-}
+const sampleLessons = ['How to break down a new topic', 'Practice with an example', 'Check what you remember']
 
 export default function LandingPage() {
   const { safeLogin } = useAuth()
   const { theme } = useTheme()
-  const reducedMotion = useReducedMotion()
-  const effects = useMotionEffects()
-  const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, () => false)
-  const navIndex = useSyncExternalStore(subscribeNavHash, getNavIndex, () => 0)
+  const mobile = useSyncExternalStore(subscribeViewport, isMobile, () => false)
+  const activeHref = useSyncExternalStore(subscribeHash, currentHash, () => '')
   const [topic, setTopic] = useState('')
   const [error, setError] = useState(() => new URLSearchParams(window.location.search).has('error') ? 'Sign-in was interrupted. Please try again.' : '')
   const [redirecting, setRedirecting] = useState(false)
@@ -79,70 +50,74 @@ export default function LandingPage() {
     setError('')
     if (value.length >= 3) sessionStorage.setItem('ttl_topic_draft', value)
     setRedirecting(true)
-    try { await safeLogin() }
-    catch { setError('Sign-in is temporarily unavailable. Please try again.'); setRedirecting(false) }
+    try {
+      await safeLogin()
+    } catch {
+      setError('Sign-in is temporarily unavailable. Please try again.')
+      setRedirecting(false)
+    }
   }
 
   return <div className="public-site" id="top">
     <header className="public-header">
-      <a className="wordmark" href="#top"><img src={logo} alt="" width="34" height="34" /><span>Text-to-Learn</span></a>
-      {!mobile && <GooeyNav
-        items={links}
-        activeIndex={navIndex}
-        className="public-gooey-nav"
-        theme={theme}
-        style={navTheme}
-        color="#C5F500"
-        activeTextColor="#171A05"
-        colors={navColors}
-        particleCount={12}
-        spread={38}
-      />}
-      <div className="public-nav-actions"><button className="btn btn-ghost" onClick={() => begin()}>Sign in</button><a className="btn btn-primary" href="#start">Get started <ArrowUpRight size={16} aria-hidden="true" /></a></div>
-      {mobile && <div className="public-mobile"><Suspense fallback={<a className="btn btn-secondary" href="/demo">Demo</a>}><StaggeredMenu items={mobileLinks} logoUrl={logo} colors={['#241C0A', '#FF6B00']} accentColor="#C5F500" menuButtonColor="#E8DCC8" displaySocials={false} displayItemNumbering={false} /></Suspense></div>}
+      <a className="wordmark" href="#top"><BrandMark size={34} animated /><span>Text-to-Learn</span></a>
+      <div className="public-header-nav">
+        <PillNav items={links} mobileItems={mobileLinks} activeHref={activeHref}
+          ariaLabel="Main navigation" theme={theme} layout="joined" size="md" surface="solid"
+          itemStyle="plain" hoverEffect="glide" indicator="pill" bounce={0.18} stretch={0.3}
+          barColor="var(--bg-card)" textColor="var(--text-primary)" highlightColor="var(--accent)"
+          highlightTextColor="var(--accent-on)" collapse={mobile ? 'always' : 'never'} intro={false}
+          style={{ '--pn-text': 'var(--text-secondary)', '--pn-edge': 'var(--border-normal)', '--pn-rim': 'transparent', '--pn-ring': 'var(--accent-ink)', '--pn-shadow': 'var(--shadow-sm)', '--pn-pill-shadow': 'none', '--pn-row-hover': 'var(--accent-subtle)' }}
+          onItemClick={(item) => { if (item.action === 'sign-in') begin() }} />
+      </div>
+      <div className="public-header-actions">
+        <ThemeToggle />
+        <div className="public-nav-actions">
+          <button className="btn btn-ghost" type="button" onClick={() => begin()}>Sign in</button>
+          <a className="btn btn-primary" href="/demo">Try the demo <ArrowRight size={16} aria-hidden="true" /></a>
+        </div>
+      </div>
     </header>
-    <main id="main-content">
+
+    <main>
       <section className="public-hero" aria-labelledby="hero-heading">
         <div className="hero-copy">
-          <p className="eyebrow"><Sparkles size={15} aria-hidden="true" /> Your personal AI classroom</p>
-          <h1 id="hero-heading">
-            <GlitchText className="hero-glitch" mode="slices" trigger="always" speed={1} intensity={0.5}
-              offset={6} shadowColors={['#FF6B00', '#C5F500']}>Learn anything.</GlitchText><br />
-            {effects ? <GradientText colors={['#C5F500', '#FF6B00', '#C5F500']} animationSpeed={15}>Make it yours.</GradientText> : <span className="hero-accent">Make it yours.</span>}
-          </h1>
-          <p className="hero-description">Turn a topic or your own documents into a course you can actually work through. Study at your pace, practice with quizzes, and ask a tutor that cites your material.</p>
-          <div className="hero-capabilities"><span className="signal" aria-hidden="true" />{effects ? <span aria-hidden="true"><RotatingText texts={capabilities} splitBy="words" rotationInterval={3500} staggerDuration={0.035} /></span> : capabilities[0]}</div>
+          <h1 id="hero-heading">Follow your curiosity.<br /><em>Make it a course.</em></h1>
+          <p className="hero-description">Turn a topic or your own notes into a course you can work through at your pace, with practice quizzes and a tutor that cites your sources.</p>
           <div id="start" className="hero-start">
-            <BorderGlow className="hero-prompt-frame" backgroundColor="var(--bg-card)" glowColor="25 100 65" colors={['#FF6B00','#C5F500','#D94F00']} borderRadius={19} fillOpacity={0.12} glowIntensity={0.35}>
-              <div className="hero-prompt">
-                <label htmlFor="landing-topic">What do you want to learn?</label>
-                <PromptBar id="landing-topic" value={topic} onValueChange={setTopic} placeholder="Enter a topic"
-                  width="100%" minLength={3} maxLength={200} maxRows={3} allowEmpty disabled={redirecting}
-                  sendLabel="Start learning" sendText={redirecting ? 'Opening sign-in…' : 'Start learning'} onSend={begin} />
-              </div>
-            </BorderGlow>
-            <div className="hero-examples"><span>Try</span>{examples.map((example) => <button key={example} type="button" disabled={redirecting} onClick={() => setTopic(example)}>{example}</button>)}</div>
-            {effects && <div className="hero-type" aria-hidden="true"><Suspense fallback={null}><TextType text={examples} prefix="Try a topic: " typingSpeed={41} pauseDuration={4200} startOnVisible /></Suspense></div>}
+            <label htmlFor="landing-topic">What would you like to learn?</label>
+            <PromptComposer id="landing-topic" value={topic} onValueChange={setTopic} placeholder="Enter a topic"
+              minLength={3} maxLength={200} maxRows={3} disabled={redirecting}
+              sendLabel="Start learning" sendText={redirecting ? 'Opening sign-in…' : 'Start learning'} onSend={begin} />
+            <div className="hero-examples"><span>Try a topic</span>{examples.map((example) => <button key={example} type="button" disabled={redirecting} onClick={() => setTopic(example)}>{example}</button>)}</div>
             {error && <p role="alert">{error}</p>}
           </div>
         </div>
-        <figure className="hero-figure">
-          <div className="hero-ball" aria-hidden="true">
-            {!reducedMotion && <Suspense fallback={null}>
-              <CrystalizedBall preset="ember" color="#FF6B00" theme={theme} size={0.73}
-                particleCount={mobile ? 2200 : 5600} fill={0.48} interactive={effects} intro={false} />
-            </Suspense>}
-          </div>
-          <figcaption><span className="hero-figure-icon"><BookOpen size={21} aria-hidden="true" /></span><span><strong>From curiosity to curriculum</strong><small>Courses · tutoring · source citations</small></span></figcaption>
-        </figure>
+
+        <CardContainer containerClassName="sample-perspective block min-w-0 py-0" className="sample-tilt block">
+          <CardBody as="aside" className="sample-course h-auto w-full" aria-labelledby="sample-title">
+            <div className="sample-cover">
+              <CardItem translateZ={26}><BookOpen size={27} strokeWidth={1.45} aria-hidden="true" /></CardItem>
+              <CardItem as="span" translateZ={36}>Sample course</CardItem>
+              <CardItem as="h2" id="sample-title" translateZ={60}>Active Recall</CardItem>
+              <CardItem as="p" translateZ={43}>Learn how to remember what you study.</CardItem>
+            </div>
+            <CardItem as="ol" className="sample-lessons w-full" translateZ={18}>
+              {sampleLessons.map((lesson, index) => <li key={lesson}><span>{String(index + 1).padStart(2, '0')}</span>{lesson}{index === 0 && <Check size={16} aria-hidden="true" />}</li>)}
+            </CardItem>
+            <CardItem as="a" className="sample-link w-full" href="/demo" translateZ={20}>
+              Explore the sample <ArrowRight size={17} aria-hidden="true" />
+            </CardItem>
+          </CardBody>
+        </CardContainer>
       </section>
-      <div className="public-entry"><FileText size={18} aria-hidden="true" /><span>See how a course works with sample lessons and quizzes.</span><a href="/demo">Explore the demo <ArrowUpRight size={15} aria-hidden="true" /></a></div>
-      <DeferredSections />
+      <a className="features-link" href="#features"><ArrowDown size={16} aria-hidden="true" /> See what’s inside</a>
+      <LandingSections />
     </main>
+
     <footer className="public-footer">
-      <a className="wordmark" href="#top"><img src={logo} alt="" width="32" height="32" />Text-to-Learn</a>
-      <nav aria-label="Footer"><a href="#features">Features</a><a href="/demo">Demo</a><a href="/dashboard">Dashboard</a><a href="https://github.com/PrnvCodr/Agentic_Course_Generator">GitHub <ArrowUpRight size={14} aria-hidden="true" /></a></nav>
-      <BrainCircuit aria-hidden="true" size={20} />
+      <a className="wordmark" href="#top"><BrandMark size={32} />Text-to-Learn</a>
+      <nav aria-label="Footer"><a href="#features">Features</a><a href="/demo">Demo</a><a href="/dashboard">Dashboard</a><a href="https://github.com/PrnvCodr/Agentic_Course_Generator">GitHub</a></nav>
     </footer>
   </div>
 }
